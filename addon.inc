@@ -1,0 +1,3 @@
+%define ZSIZE 628240
+%define CSIZE 34608
+%define ZCHECK 1894308857

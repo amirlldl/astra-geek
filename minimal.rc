@@ -1,0 +1,9 @@
+set +m
+unset HISTFILE
+PS1='minimal | bash $ '
+donut() { tcc -run astra-donut.c; }
+astra() { exit; }
+
+. astra-man.sh
+alias cls='printf "\033[2J"'
+if [ -f mybash.rc ]; then . mybash.rc; fi

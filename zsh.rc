@@ -1,0 +1,6 @@
+unsetopt PROMPT_SP PROMPT_CR
+PROMPT='zsh > '
+astra() { exit; }
+. astra-man.sh
+alias cls='printf "\033[2J"'
+if [ -f myzsh.rc ]; then . myzsh.rc; fi

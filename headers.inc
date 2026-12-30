@@ -1,0 +1,26 @@
+%macro headers_table 0
+asset header0,hdata0,'float.h'
+asset header1,hdata1,'stdalign.h'
+asset header2,hdata2,'stdarg.h'
+asset header3,hdata3,'stdatomic.h'
+asset header4,hdata4,'stdbool.h'
+asset header5,hdata5,'stddef.h'
+asset header6,hdata6,'stdnoreturn.h'
+asset header7,hdata7,'tccdefs.h'
+asset header8,hdata8,'tcclib.h'
+asset header9,hdata9,'tgmath.h'
+asset header10,hdata10,'varargs.h'
+%endmacro
+%macro headers_content 0
+includeapp hdata0,'apps/float.h'
+includeapp hdata1,'apps/stdalign.h'
+includeapp hdata2,'apps/stdarg.h'
+includeapp hdata3,'apps/stdatomic.h'
+includeapp hdata4,'apps/stdbool.h'
+includeapp hdata5,'apps/stddef.h'
+includeapp hdata6,'apps/stdnoreturn.h'
+includeapp hdata7,'apps/tccdefs.h'
+includeapp hdata8,'apps/tcclib.h'
+includeapp hdata9,'apps/tgmath.h'
+includeapp hdata10,'apps/varargs.h'
+%endmacro

@@ -1,0 +1,18 @@
+set +m
+unset HISTFILE
+PS1='geek | bash $ '
+donut() { tcc -run astra-donut.c; }
+dx9() { tcc -run win.c dx.exe; }
+peinfo() { tcc -run pe.c "$@"; }
+astra() { exit; }
+
+avtest() { tcc -run win.c avtest; }
+photo() { tcc -run photo9.c "$@"; }
+audio() { tcc -run audio9.c "$@"; }
+video() { tcc -run video9.c "$@"; }
+doomstart() { /bin/doom -iwad doom.wad -nosound -warp 1 1 -skill 2; }
+doommenu() { /bin/doom -iwad doom.wad -nosound; }
+
+. astra-man.sh
+alias cls='printf "\033[2J"'
+if [ -f mybash.rc ]; then . mybash.rc; fi

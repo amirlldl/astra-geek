@@ -1,0 +1,74 @@
+help|List commands available in this edition. Tab completes a unique name.|help|man edit
+man|Show the command index or read a page. Each page has an example.|man [NAME]|man pkg
+home|Redraw the dashboard. Your current folder stays the same.|home|home
+start|Show shortcuts, storage status and hints.|start|start
+astra|Return from Bash or Zsh. In the native shell this opens the dashboard.|astra|astra
+clear|Clear the display and redraw the dashboard.|clear|clear
+fetch|Show the edition, active theme, prompt and hardware status.|fetch|fetch
+theme|Change colors. Try aurora, orchid, ember, paper, ocean, slate, matrix or dusk.|theme [NAME]|theme orchid
+style|Choose a prompt. Short hides the path. Split puts input on a second line.|style path / short / split|style split
+accent|Pick a six-digit RGB prompt and logo color. Use auto to reset.|accent RRGGBB / auto|accent FF8899
+nick|Change your prompt name. Use 1-15 printable characters without spaces.|nick NAME|nick pilot
+profile|Save or reload theme, nick and prompt in /home/astra.cfg. Both editions share it.|profile save / load|profile save
+history|Show the last 16 native commands in RAM. Up and Down recall commands.|history|history
+exit|Leave a guest shell. At the native prompt this leaves Astra itself.|exit|exit
+diag|Inspect UEFI input, storage and native tools. RAM files disappear at reboot.|diag|diag
+kernel|Show the current device and kernel diagnostics.|kernel|kernel
+native|Experimental mode. Switches away from UEFI. No disk or network until reboot.|native|diag
+pwd|Print the full path of the current folder.|pwd|pwd
+cd|Change folder. No argument returns to /home. Two dots go up one level.|cd [PATH]|cd /home
+ls|List entries in a folder. The USB root is separate from the DAT filesystem.|ls [PATH]|ls /bin
+mkdir|Create an empty folder in the DAT or RAM filesystem.|mkdir NAME|mkdir projects
+rmdir|Remove an empty folder that is not in use.|rmdir NAME|rmdir emptydir
+touch|Create an empty text file. Use edit to enter text.|touch FILE|touch notes.txt
+rm|Remove a file immediately. Use cp first to keep a backup.|rm FILE|rm scratch.txt
+mv|Move or rename an entry. Choose an unused destination.|mv SOURCE DEST|mv first.c hello.c
+cp|Copy a file to a new name. The original is unchanged.|cp SOURCE DEST|cp hi.c old.c
+echo|Print text, replace a file with > or append using >>.|echo TEXT [> FILE]|echo Hello >> notes.txt
+cat|Print a text file. With no file it shows the current source buffer.|cat [FILE]|cat prime.c
+edit|Append lines to a file. A dot alone saves and exits. A minus undoes a line.|edit [FILE]|edit hi.c
+open|Load a text file into the editor buffer and display it.|open FILE|open prime.c
+save|Write the current buffer to a file. It replaces existing text.|save FILE|save copy.c
+append|Add lines to the current buffer. Finish with a dot, then use save FILE.|append|append
+demo|Load a factorial example into the buffer. Type go to execute it.|demo|demo
+squares|Load a loop printing squares. Run it with go or write it using save.|squares|squares
+cc|Compile the small Astra C dialect into memory. Next use run.|cc [FILE]|cc prime.c
+go|Compile and execute Astra C. For ordinary C with headers use tcc -run.|go [FILE]|go prime.c
+run|Execute the last successful cc result. Use cc first.|run|run
+install|Copy an Astra C program to /bin or to your active environment.|install SOURCE COMMAND|install prime.c primes
+which|Show the path chosen by the local command search.|which COMMAND|which hello
+venv|Create and select a folder for local commands. It does not isolate processes.|venv DIR|venv lab
+activate|Search an existing folder before /bin for installed commands.|activate DIR|activate lab
+deactivate|Stop searching the selected environment. Its files stay in place.|deactivate|deactivate
+load|Read an ASCII file from the boot ISO into the source buffer.|load FILE|load prime.c
+get|Fetch up to 64 KiB of ASCII using IPv4 HTTP only. Inspect with cat, then save.|get http://IP:PORT/FILE|get http://192.168.1.20:8000/hi.c
+getbin|Store a small compatible ELF in a new file. Only a limited ABI is supported.|getbin FILE http://IP/FILE|getbin hello2 http://192.168.1.20:8000/hello.elf
+git|Single-file snapshots. First set git server IP:PORT for a prepared LAN mirror.|git server / clone / status / log / pull|git clone akhileshthite/3d-donut
+pkg|Use pkg list for offline choices. Installed sources live under /home.|pkg list / install / info / run / update / remove NAME|pkg install donut
+bash|Run GNU Bash. Use exit or astra to return. Native commands live outside Bash.|bash [SCRIPT]|bash test.sh
+zsh|Zsh 5.9. In Minimal put ZSH.AST on USB, then pkg install zsh. Exit returns.|zsh [OPTIONS]|zsh --version
+lua|Run a Lua script. Use edit to create a new .lua file.|lua FILE|lua test.lua
+luac|Parse Lua without running it. The -p flag checks syntax.|luac -p FILE|luac -p test.lua
+nasm|Assemble x86 source. Output objects are temporary. List them with artifacts.|nasm -f FORMAT FILE -o OUT|nasm -f bin test.asm -o test.bin
+tcc|Compile and run C in memory. Put code in /home and use its short file name.|tcc -run FILE|tcc -run test.c
+gcc|Experimental GCC driver. Compile objects, then try tcc -run x.o.|gcc -c -ffreestanding FILE -o OUT|gcc -c -ffreestanding test.c -o x.o
+cc1|GCC compiler stage. For everyday compilation use gcc or tcc.|cc1 [OPTIONS] FILE|cc1 --version
+as|GNU assembler for GCC style assembly. For Intel syntax try nasm.|as [OPTIONS]|as --version
+artifacts|Show temporary compiler output in RAM. It does not survive a reboot.|artifacts|artifacts
+donut|Run the bundled ASCII animation. Press Esc to stop.|donut|donut
+photo|Show a JPEG, BMP or PNG. Press a key to return. USB names up to 15 characters.|photo [FILE]|photo test.png
+audio|MP3 or PCM16 WAV through VirtualBox AC97. Space pauses, Q stops. No GPU HDMI.|audio [FILE]|audio tone.mp3
+video|Play MJPEG AVI. Optional stereo PCM 48 kHz. Esc stops. Files up to 64 MiB.|video [FILE]|video av.avi
+avtest|Check mouse events and audio support. Enter tests a click. Q returns.|avtest|avtest
+dx9|Run the PE32 Direct3D software rendering test. Press any key to return.|dx9|dx9
+peinfo|Read headers from the local demo executable.|peinfo [FILE]|peinfo dx.exe
+games|Show game shortcuts. Doom is included in this personal Geek image.|games|games
+doom|Start E1M1. WASD move and turn, F fires, E uses, Q quits. No sound or saves.|doom|doom
+doomstart|Start the first level immediately. Esc opens the menu. Q quits.|doomstart|doomstart
+doommenu|Open Doom at the title screen. Press Esc and use the arrows and Enter.|doommenu|doommenu
+
+discord|Check Windows bridge status. Start sharing manually in Discord on the host.|discord|discord
+mic|Count USB audio interfaces and show Windows input names if connected.|mic|mic
+elfinfo|Check ELF64 headers, load ranges and interpreter without running the program.|elfinfo FILE|elfinfo /bin/hello
+linux|Run a trusted x86-64 ELF in DAT or USB root. Static and musl are preferred.|linux FILE [ARGS]|linux jq -n 6*7
+libadd|Load a trusted shared library for this boot. Optional alias sets its SONAME.|libadd FILE [SONAME]|libadd libc.so.6
