@@ -41,6 +41,7 @@ venv|Create and select a folder for local commands. It does not isolate processe
 activate|Search an existing folder before /bin for installed commands.|activate DIR|activate lab
 deactivate|Stop searching the selected environment. Its files stay in place.|deactivate|deactivate
 load|Read an ASCII file from the boot ISO into the source buffer.|load FILE|load prime.c
+wget|Save a new file via the Windows Web launcher. Public HTTPS only, 64 KiB maximum.|wget URL [-O FILE]|wget https://upload.wikimedia.org/wikipedia/en/7/73/Trollface.png -O troll.png
 get|Fetch up to 64 KiB of ASCII using IPv4 HTTP only. Inspect with cat, then save.|get http://IP:PORT/FILE|get http://192.168.1.20:8000/hi.c
 getbin|Store a small compatible ELF in a new file. Only a limited ABI is supported.|getbin FILE http://IP/FILE|getbin hello2 http://192.168.1.20:8000/hello.elf
 git|Single-file snapshots. First set git server IP:PORT for a prepared LAN mirror.|git server / clone / status / log / pull|git clone akhileshthite/3d-donut

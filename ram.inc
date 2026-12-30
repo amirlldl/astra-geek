@@ -455,6 +455,8 @@ execute:
 .run:
  cmp byte [rsi],0
  jne badname
+ cmp word [rbx+96],0x0102
+ je badname
  cmp byte [rbx+96],2
  je linux_exec
  cmp byte [rbx+96],0

@@ -442,10 +442,16 @@ wordmatch:
 %include "kernel.inc"
 %include "shell.inc"
 %include "voice.inc"
+%ifdef GEEK
+%include "wget.inc"
+%endif
 align 4096,db 0
 data_start:
 anchor dq 0x20000000
 %include "desktop.inc"
+%ifdef GEEK
+wget_data
+%endif
 voice_data
 linux_data
 goporder db 1
@@ -463,7 +469,7 @@ wide dd 0
 crlf dw 13,10,0
 bare db 0
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.0',10,0
+titlemsg db '  G E E K   /   ASTRA 1.01',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif
@@ -562,6 +568,7 @@ command 'astra',homecmd2
 command 'start',startcmd
 command 'donut',quickdonut
 %ifdef GEEK
+command 'wget',wget_cmd
 command 'audio',qaudio
 command 'video',qvideo
 command 'photo',qphoto
@@ -598,6 +605,7 @@ commands:
  row startcmd
  row quickdonut
 %ifdef GEEK
+ row wget_cmd
  row qaudio
  row qvideo
  row qphoto

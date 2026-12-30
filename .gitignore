@@ -1,5 +1,8 @@
 /apps/
-/__pycache__/
+__pycache__/
+/VirtualBox/
+*.raw
+*.log
 *.iso
 *.vdi
 *.EFI

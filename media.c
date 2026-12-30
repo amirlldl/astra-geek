@@ -70,7 +70,7 @@ static int render(Byte*p,int n){
   Word*dst=frame+800*(y+(450-b)/2)+(800-a)/2;
   for(int x=0;x<a;x++){
    Byte*q=row+4*(x*w/a);
-   dst[x]=((q[0]*q[3]/255)<<16)|((q[1]*q[3]/255)<<8)|(q[2]*q[3]/255);
+   int bg=255-q[3]; dst[x]=((bg+q[0]*q[3]/255)<<16)|((bg+q[1]*q[3]/255)<<8)|(bg+q[2]*q[3]/255);
   }
  }
  stbi_image_free(rgb);

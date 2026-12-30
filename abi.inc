@@ -310,7 +310,17 @@ setupfiles:
  cmp byte [rbx],0
  je .next
  cmp byte [rbx+96],0
+ je .txt
+ cmp word [rbx+96],0x0102
  jne .next
+ mov eax,[rbx+100]
+ cmp eax,65536
+ ja .next
+ mov [r8+8],rax
+ lea rax,[rbx+112]
+ mov [r8],rax
+ jmp .binary_name
+.txt:
  lea rax,[rbx+112]
  mov [r8],rax
  mov rsi,rax
@@ -322,6 +332,7 @@ setupfiles:
 .name:
  sub rsi,rax
  mov [r8+8],rsi
+.binary_name:
  mov rsi,rbx
  mov rdx,rsi
 .base:
@@ -669,7 +680,11 @@ uname:
  mov rax,'Astra'
  mov [rsi],rax
  mov [rsi+65],rax
+%ifdef GEEK
+ mov dword [rsi+130],'1.01'
+%else
  mov dword [rsi+130],'1.0'
+%endif
  lea rax,[extrec]
  cmp [toolrec],rax
  jne .machine

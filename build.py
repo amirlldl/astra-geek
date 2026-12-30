@@ -13,7 +13,7 @@ if geek:
  rc=P('geek.rc').read_text()
  if not args.with_doom: rc=''.join(line for line in rc.splitlines(True) if not line.startswith('doom'))
  P('active-geek.rc').write_bytes(rc.encode('ascii'))
-name=('Astra-Geek-1.0-personal' if args.with_doom else 'Astra-Geek-1.0') if geek else 'Astra-Minimal-1.0'
+name=('Astra-Geek-1.01-personal' if args.with_doom else 'Astra-Geek-1.01') if geek else 'Astra-Minimal-1.0'
 a=P('astra.asm').read_text()
 if args.with_doom:
  for filename in ['ZSH.AST','doom.wad','doom.elf']:
