@@ -1,4 +1,25 @@
-; COM3 in the Web launcher, read-only host HTTPS bridge.
+; Query SNP availability before initiating DHCP. No disk or IP changes.
+netcheck:
+ cmp byte [bare],0
+ jne offline
+ call connect_nic
+ lea rcx,[snp_guid]
+ xor edx,edx
+ lea r8,[snp_instance]
+ mov rax,[boot]
+ fw [rax+320]
+ test rax,rax
+ jnz .missing
+ say net_present
+ jmp prompt
+.missing:
+ say native_nic
+ mov eax,920
+ call number
+ call nl
+ jmp prompt
+
+; Use local UEFI networking, retaining the explicit VirtualBox COM3 option.
 wget_cmd:
  cmp byte [bare],0
  jne .offline
@@ -69,10 +90,11 @@ wget_cmd:
  test rbx,rbx
  jz full
  mov [wget_slot],rbx
+ mov byte [web_direct],0
  mov eax,1
  cpuid
  test ecx,0x80000000
- jz .offline
+ jz .direct
  ; Match the VirtualBox graphics device before touching COM3.
  mov ecx,0x80000000
 .pci:
@@ -86,12 +108,12 @@ wget_cmd:
  add ecx,0x800
  cmp ecx,0x80010000
  jb .pci
- jmp .offline
+ jmp .direct
 .uart:
  mov dx,0x3ed
  in al,dx
  cmp al,255
- je .offline
+ je .direct
  mov dx,0x3e9
  xor al,al
  out dx,al
@@ -153,6 +175,7 @@ wget_cmd:
  call .receive
  mov ecx,[wget_header+4]
  lea rsi,[download]
+.classify:
  mov eax,2166136261
  xor edx,edx
  xor r8d,r8d
@@ -175,8 +198,11 @@ wget_cmd:
  imul eax,16777619
  inc rsi
  loop .hash
+ cmp byte [web_direct],1
+ je .store
  cmp eax,[wget_header+8]
  jne .corrupt
+.store:
  mov rbx,[wget_slot]
  push r8
  call newslot
@@ -195,6 +221,106 @@ wget_cmd:
  call number
  call nl
  jmp changed
+.direct:
+ say native_wait
+ mov byte [web_direct],1
+ call connect_nic
+ mov rsi,[wget_url]
+ mov rcx,[wget_end]
+ sub rcx,rsi
+ cmp rcx,255
+ ja .usage
+ lea rdi,[native_url]
+ rep movsb
+ mov byte [rdi],0
+ lea rax,[download]
+ mov [native_dest],rax
+ mov dword [native_status],922
+ mov qword [native_count],0
+ xor ecx,ecx
+ mov rdx,[handle]
+ xor r8d,r8d
+ lea r9,[native_bin]
+ mov [savedsp],rsp
+ and rsp,-16
+ sub rsp,48
+ mov qword [rsp+32],native_end-native_bin
+ lea rax,[native_handle]
+ mov [rsp+40],rax
+ mov rax,[boot]
+ call [rax+200]
+ mov rsp,[savedsp]
+ test rax,rax
+ jnz .loadfail
+ mov rcx,[native_handle]
+ lea rdx,[loadedguid]
+ lea r8,[loaded]
+ mov rax,[boot]
+ fw [rax+152]
+ test rax,rax
+ jnz .unload
+ mov rax,[loaded]
+ lea rdx,[native_job]
+ mov dword [rax+48],280
+ mov [rax+56],rdx
+ mov rcx,[native_handle]
+ xor edx,edx
+ xor r8d,r8d
+ mov rax,[boot]
+ fw [rax+208]
+ cmp dword [native_status],1
+ jne .native_error
+ mov ecx,[native_count]
+ test ecx,ecx
+ jz .corrupt
+ cmp ecx,65536
+ ja .large
+ mov [wget_header+4],ecx
+ lea rsi,[download]
+ jmp .classify
+.unload:
+ mov rcx,[native_handle]
+ mov rax,[boot]
+ fw [rax+224]
+.loadfail:
+ say native_load
+ jmp prompt
+.native_error:
+ mov eax,[native_status]
+ mov [wget_header+8],eax
+ cmp eax,900
+ jb .error
+ cmp eax,914
+ je .dhcp
+ cmp eax,915
+ je .dns
+ cmp eax,917
+ je .tls
+ cmp eax,920
+ jae .nic
+ say native_failed
+ mov eax,[native_status]
+ call number
+ call nl
+ jmp prompt
+.dhcp:
+ say native_dhcp
+ jmp prompt
+.dns:
+ say native_dns
+ jmp prompt
+.tls:
+ say native_tls
+ mov eax,[native_detail]
+ call number
+ call nl
+ jmp prompt
+.nic:
+ say native_nic
+ mov eax,[native_status]
+ call number
+ call nl
+ jmp prompt
 .receive:
  mov dx,0x3ed
  in al,dx
@@ -245,6 +371,28 @@ wget_cmd:
  say wget_use
  jmp prompt
 %macro wget_data 0
+snp_guid dd 0xa19832b9,0x11d3ac25,0x90002d9a,0x4dc13f27
+snp_instance dq 0
+net_present db 'UEFI SNP detected. Use wget to test DHCP, DNS and TLS.',10,0
+native_wait db 'HTTPS via UEFI Ethernet / DHCP / DNS / TLS...',10,0
+native_load db 'Cannot load embedded network module. Check firmware policy.',10,0
+native_nic db 'Check Ethernet and enable UEFI Network Stack / IPv4. Code ',0
+native_dhcp db 'DHCP timeout. Check Ethernet cable and router.',10,0
+native_dns db 'DNS lookup failed. Check hostname and router.',10,0
+native_tls db 'TLS verification or handshake failed. Check clock. TLS code ',0
+native_failed db 'Network failure. See README. Code ',0
+web_direct db 0
+align 8,db 0
+native_handle dq 0
+native_job dd 0x3254454e
+native_status dd 0
+native_count dd 0
+native_detail dd 0
+native_dest dq 0
+native_url times 256 db 0
+native_bin: incbin '.net-build/web.efi'
+native_end:
+
 wget_url dq 0
 wget_end dq 0
 wget_slot dq 0

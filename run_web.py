@@ -11,9 +11,9 @@ from web_bridge import serve
 ROOT = Path(__file__).resolve().parent
 PROFILE = ROOT / "VirtualBox"
 VBOX = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Oracle/VirtualBox/VBoxManage.exe"
-NAME = "Astra-Geek-101"
+NAME = "Astra-Geek-102"
 DISK = ROOT / "Home.vdi"
-ISO = ROOT / "Astra-Geek-1.01.iso"
+ISO = ROOT / "Astra-Geek-1.02.iso"
 
 
 def run(*args):
@@ -64,17 +64,22 @@ def launch():
     if not state.exists():
         run("createvm", "--name", NAME, "--basefolder", PROFILE, "--register")
         run("storagectl", NAME, "--name", "IDE", "--add", "ide")
+    bridge = "--bridge" in sys.argv
     pipe = "AstraWeb-" + secrets.token_hex(16)
     run("modifyvm", NAME, "--paravirtprovider", "minimal", "--graphicscontroller", "vboxvga",
         "--memory", "3072", "--firmware", "efi64", "--boot1", "dvd", "--boot2", "none",
-        "--boot3", "none", "--boot4", "none", "--nic1", "none", "--audio-enabled", "on",
+        "--boot3", "none", "--boot4", "none", "--nic1", "none" if bridge else "nat", "--nictype1", "82540EM", "--audio-enabled", "on",
         "--audio-controller", "ac97", "--audio-out", "on", "--audio-in", "off",
         "--usb-xhci", "on", "--keyboard", "usb", "--mouse", "ps2", "--uart3", "0x3E8", "4",
         "--uartmode3", "server", "\\\\.\\pipe\\" + pipe)
+    if not bridge:
+        run("modifyvm", NAME, "--uart3", "off")
     for device, kind, path in [(0, "dvddrive", ISO), (1, "hdd", DISK)]:
         run("storageattach", NAME, "--storagectl", "IDE", "--port", "0",
             "--device", str(device), "--type", kind, "--medium", path)
     run("startvm", NAME, "--type", "headless" if "--test" in sys.argv else "gui")
+    if not bridge:
+        return
     print("Keep this window open for HTTPS. In Geek type man wget.", flush=True)
     try:
         serve(pipe)

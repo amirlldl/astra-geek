@@ -9,11 +9,15 @@ geek=args.edition=='geek'
 if args.with_doom and not geek: parser.error('Doom requires Geek')
 if not P('zprefix.bin').exists(): sys.exit('Run python fetch.py first')
 if geek:
+ work=P('.net-build')
+ work.mkdir(exist_ok=True)
+ for script in ('prepare.py','compile.py'):
+  sp.run([sys.executable,str(P('net',script).resolve())],cwd=work,check=True)
  sp.run([sys.executable,'repack.py'],check=True)
  rc=P('geek.rc').read_text()
  if not args.with_doom: rc=''.join(line for line in rc.splitlines(True) if not line.startswith('doom'))
  P('active-geek.rc').write_bytes(rc.encode('ascii'))
-name=('Astra-Geek-1.01-personal' if args.with_doom else 'Astra-Geek-1.01') if geek else 'Astra-Minimal-1.0'
+name=('Astra-Geek-1.02-personal' if args.with_doom else 'Astra-Geek-1.02') if geek else 'Astra-Minimal-1.0'
 a=P('astra.asm').read_text()
 if args.with_doom:
  for filename in ['ZSH.AST','doom.wad','doom.elf']:

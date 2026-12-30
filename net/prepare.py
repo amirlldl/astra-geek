@@ -1,0 +1,42 @@
+"""Download pinned lwIP and BearSSL sources and encode the curl Mozilla CA bundle."""
+import hashlib, tarfile, zipfile, urllib.request
+from pathlib import Path as P
+from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric import rsa, ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+def obtain(name,url,expected=None):
+    f=P(name)
+    if not f.exists():
+        with urllib.request.urlopen(url,timeout=90) as r:
+            data=r.read()
+        if expected and hashlib.sha256(data).hexdigest()!=expected:
+            raise ValueError(name)
+        f.write_bytes(data)
+    if expected and hashlib.sha256(f.read_bytes()).hexdigest()!=expected:
+        raise ValueError('Wrong SHA256: '+name)
+    return f
+
+lw=obtain('lwip.zip','https://codeload.github.com/lwip-tcpip/lwip/zip/refs/tags/STABLE-2_2_1_RELEASE','2fdef2de21a907f7d590e91d46ff041e2bd0407f0ab1e82c37d7d39d60cbfd78')
+br=obtain('bear.tar.gz','https://www.bearssl.org/bearssl-0.6.tar.gz','6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14')
+if not P('lwip-STABLE-2_2_1_RELEASE/src').exists():
+    with zipfile.ZipFile(lw) as z: z.extractall()
+if not P('bearssl-0.6/src').exists():
+    with tarfile.open(br) as t: t.extractall(filter='data')
+ca=obtain('ca.pem','https://curl.se/ca/cacert.pem')
+def buf(d):
+    if isinstance(d,int):d=d.to_bytes((d.bit_length()+7)//8,'big')
+    return '(unsigned char[]){'+','.join(map(str,d))+'},'+str(len(d))
+anchors=[]
+for cert in x509.load_pem_x509_certificates(ca.read_bytes()):
+    key=cert.public_key()
+    if isinstance(key,rsa.RSAPublicKey):
+        nums=key.public_numbers()
+        detail='BR_KEYTYPE_RSA,{.rsa={'+buf(nums.n)+','+buf(nums.e)+'}}'
+    elif isinstance(key,ec.EllipticCurvePublicKey) and key.curve.name in ('secp256r1','secp384r1','secp521r1'):
+        detail='BR_KEYTYPE_EC,{.ec={BR_EC_'+key.curve.name+','+buf(key.public_bytes(Encoding.X962,PublicFormat.UncompressedPoint))+'}}'
+    else:continue
+    anchors.append('{{'+buf(cert.subject.public_bytes())+'},BR_X509_TA_CA,{'+detail+'}}')
+if not anchors:raise ValueError('No trust anchors')
+P('anchors.h').write_text('static const br_x509_trust_anchor anchors[]={\n'+',\n'.join(anchors)+'\n};\n')
+print(len(anchors),'root CAs')

@@ -469,7 +469,7 @@ wide dd 0
 crlf dw 13,10,0
 bare db 0
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.01',10,0
+titlemsg db '  G E E K   /   ASTRA 1.02',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif
@@ -568,6 +568,7 @@ command 'astra',homecmd2
 command 'start',startcmd
 command 'donut',quickdonut
 %ifdef GEEK
+command 'netcheck',netcheck
 command 'wget',wget_cmd
 command 'audio',qaudio
 command 'video',qvideo
@@ -605,6 +606,7 @@ commands:
  row startcmd
  row quickdonut
 %ifdef GEEK
+ row netcheck
  row wget_cmd
  row qaudio
  row qvideo
