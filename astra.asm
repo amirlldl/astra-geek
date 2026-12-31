@@ -2,76 +2,12 @@
 bits 64
 default rel
 org 0
-db 'MZ'
-times 60-($-$$) db 0
-dd 64
-db 'PE',0,0
-dw 0x8664,4
-dd 0,0,0
-dw 240,0x22
-dw 0x20b,0
-dd data_start-4096,relocs-data_start,0,entry,4096
-dq 0x20000000
-dd 4096,512
-dw 0,0,0,0,2,0
-dd 0,image_end+0x50000000,4096,0
-dw 10,0x140
-dq 0x100000,4096,0x100000,4096
-dd 0,16
-times 5 dq 0
-dd relocs,12
-times 10 dq 0
-%macro sectionhdr 4
-%%base: db %1
-times 8-($-%%base) db 0
-dd %3-%2,%2,%3-%2,%2,0,0,0,%4
-%endmacro
-sectionhdr '.text',4096,data_start,0x60000020
-sectionhdr '.data',data_start,relocs,0xc0000040
-sectionhdr '.reloc',relocs,image_end,0x42000040
-db '.arena',0,0
-dd 0x50000000,image_end,0,0,0,0,0,0xc0000080
-align 4096,db 0
-; Internal ABI: preserve RBX, RSI, RDI, RBP, R12..R15 unless noted.
-%macro fw 1
- mov [savedsp],rsp
- and rsp,-16
- sub rsp,48
- call %1
- mov rsp,[savedsp]
-%endmacro
-%macro say 1
- push rsi
- lea rsi,[%1]
- call puts
- pop rsi
-%endmacro
-entry:
- cld
- push rbx
- push rbp
- push rsi
- push rdi
- push r12
- push r13
- push r14
- push r15
- mov [returnstack],rsp
- lea rsp,[shellstack]
- mov [stacktop],rsp
- mov [handle],rcx
- mov rax,[rdx+96]
- mov [boot],rax
- mov rcx,[rdx+48]
- mov [cin],rcx
- mov rcx,[rdx+64]
- mov [cout],rcx
- xor ecx,ecx
- xor edx,edx
- xor r8d,r8d
- xor r9d,r9d
- fw [rax+256]
- mov [watch],rax
+%ifdef GEEK
+%define ARENASIZE 0x54000000
+%else
+%define ARENASIZE 0x50000000
+%endif
+%include "entry.inc"
  lea rsi,[demo]
  call loadtext
  call initfs
@@ -146,20 +82,7 @@ example2:
  lea rsi,[squares]
  call loadtext
  jmp showbuf
-quit:
- cmp byte [bare],0
- jne reset_cpu
- mov rsp,[returnstack]
- pop r15
- pop r14
- pop r13
- pop r12
- pop rdi
- pop rsi
- pop rbp
- pop rbx
- xor eax,eax
- ret
+%include "console.inc"
 loadtext:
  lea rdi,[source]
 .copy:
@@ -217,107 +140,6 @@ appendline:
 full:
  say fullmsg
  jmp prompt
-clear:
- cmp byte [graphics],0
- jne fb_clear
- mov rcx,[cout]
- fw [rcx+48]
- ret
-color:
- cmp byte [graphics],0
- jne fb_color
- mov edx,ecx
- mov rcx,[cout]
- fw [rcx+40]
- ret
-nl:
- mov al,10
-putc:
- cmp byte [graphics],0
- jne fb_put
- movzx eax,al
- mov [wide],ax
- lea rdx,[wide]
- cmp al,10
- jne .out
- lea rdx,[crlf]
-.out:
- mov rcx,[cout]
- fw [rcx+8]
- ret
-puts:
- push rsi
-.loop:
- lodsb
- test al,al
- jz .done
- cmp al,10
- je .put
- cmp al,32
- jb .loop
-.put:
- call putc
- jmp .loop
-.done:
- pop rsi
- ret
-number:
- test eax,eax
- jns positive
- neg eax
- push rax
- mov al,'-'
- call putc
- pop rax
-positive:
- xor edx,edx
- mov ecx,10
- div ecx
- push rdx
- test eax,eax
- jz .last
- call positive
-.last:
- pop rax
- add al,'0'
- jmp putc
-key:
- cmp byte [bare],0
- je .fwkey
- cmp byte [usbactive],1
- je usbkey
- jmp ps2key
-.fwkey:
- mov rcx,[cin]
- lea rdx,[keystroke]
- fw [rcx+8]
- test rax,rax
- jz .got
- mov rax,[boot]
- mov ecx,1
- mov rdx,[cin]
- add rdx,16
- lea r8,[index]
- fw [rax+96]
- jmp key
-.got:
- cmp word [keystroke],2
- jne .notdown
- mov eax,257
- ret
-.notdown:
- cmp word [keystroke],1
- jne .esc
- mov eax,256
- ret
-.esc:
- cmp word [keystroke],23
- jne .ascii
- mov eax,27
- ret
-.ascii:
- movzx eax,word [keystroke+2]
- ret
 readline:
  mov dword [hpos],0
  push rdi
@@ -383,42 +205,6 @@ readline:
  add rcx,rdi
  pop rdi
  ret
-skip:
- mov al,[rsi]
- test al,al
- jz .end
- cmp al,32
- ja .end
- inc rsi
- jmp skip
-.end:
- ret
-wordmatch:
- push rsi
-.loop:
- mov al,[rdi]
- test al,al
- jz .end
- inc rdi
- cmp al,[rsi]
- jne .no
- inc rsi
- jmp .loop
-.end:
- mov al,[rsi]
- cmp al,'a'
- jb .ok
- cmp al,'z'
- jbe .no
-.ok:
- add rsp,8
- stc
- ret
-.no:
- pop rsi
- clc
- ret
-
 %include "cpu.inc"
 %include "bridge.inc"
 %include "boot.inc"
@@ -443,6 +229,8 @@ wordmatch:
 %include "shell.inc"
 %include "voice.inc"
 %ifdef GEEK
+%include "studio.inc"
+%include "tree.inc"
 %include "wget.inc"
 %endif
 align 4096,db 0
@@ -450,26 +238,15 @@ data_start:
 anchor dq 0x20000000
 %include "desktop.inc"
 %ifdef GEEK
+studio_data
+tree_data
 wget_data
 %endif
 voice_data
 linux_data
-goporder db 1
-
-savedsp dq 0
-stacktop dq 0
-handle dq 0
-cin dq 0
-cout dq 0
-boot dq 0
-watch dq 0
-index dq 0
-keystroke dd 0
-wide dd 0
-crlf dw 13,10,0
-bare db 0
+%include "platform.inc"
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.03',10,0
+titlemsg db '  G E E K   /   ASTRA 1.1',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif
@@ -568,6 +345,7 @@ command 'astra',homecmd2
 command 'start',startcmd
 command 'donut',quickdonut
 %ifdef GEEK
+command 'config',config_cmd
 command 'netcheck',netcheck
 command 'wget',wget_cmd
 command 'audio',qaudio
@@ -606,6 +384,7 @@ commands:
  row startcmd
  row quickdonut
 %ifdef GEEK
+ row config_cmd
  row netcheck
  row wget_cmd
  row qaudio

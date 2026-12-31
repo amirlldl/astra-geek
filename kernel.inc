@@ -30,6 +30,8 @@ prepare_video:
  cmp ebx,40
  jb .fail
  mov [cols],ebx
+ shl ebx,3
+ mov [pixel_w],ebx
  mov ebx,[rdx+8]
  and ebx,-16
  cmp ebx,320
@@ -38,6 +40,8 @@ prepare_video:
  cmp rcx,[rax+32]
  ja .fail
  mov [fbbytes],ecx
+ mov [pixel_h],ebx
+ mov [scrollbytes],ecx
  shr ebx,4
  mov [rows],ebx
  mov byte [graphics],1
@@ -82,6 +86,9 @@ fb_put:
  cmp al,94
  ja .done
  movzx eax,al
+%ifdef GEEK
+ call render_glyph
+%else
  lea rsi,[font]
  lea rsi,[rsi+rax*8]
  mov eax,[cypos]
@@ -107,6 +114,7 @@ fb_put:
  lea rdi,[rdi+r8*2-32]
  dec ebx
  jnz .row
+%endif
  inc dword [cxpos]
  mov eax,[cols]
  cmp [cxpos],eax
@@ -119,8 +127,8 @@ fb_put:
  jb .done
  dec dword [cypos]
  mov edi,[pitch]
- shl edi,4
- mov ecx,[fbbytes]
+ imul edi,[cell_h]
+ mov ecx,[scrollbytes]
  sub ecx,edi
  mov edx,edi
  mov rdi,[fb]
@@ -189,6 +197,11 @@ version dd 0
 fb dq 0
 fbbytes dd 0
 pitch dd 0
+pixel_w dd 0
+pixel_h dd 0
+scrollbytes dd 0
+cell_w dd 8
+cell_h dd 16
 cols dd 0
 rows dd 0
 cxpos dd 0

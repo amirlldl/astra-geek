@@ -10,7 +10,7 @@ import time
 from urllib.parse import urljoin, urlsplit
 
 LIMIT = 65536
-AGENT = 'AstraGeek/1.03 (https://github.com/amirlldl/astra-geek)'
+AGENT = 'AstraGeek/1.1 (https://github.com/amirlldl/astra-geek)'
 
 
 def fetch(url):

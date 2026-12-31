@@ -681,7 +681,7 @@ uname:
  mov [rsi],rax
  mov [rsi+65],rax
 %ifdef GEEK
- mov dword [rsi+130],'1.03'
+ mov dword [rsi+130],'1.1'
 %else
  mov dword [rsi+130],'1.0'
 %endif

@@ -9,7 +9,8 @@ theme|Change colors. Try aurora, orchid, ember, paper, ocean, slate, matrix or d
 style|Choose a prompt. Short hides the path. Split puts input on a second line.|style path / short / split|style split
 accent|Pick a six-digit RGB prompt and logo color. Use auto to reset.|accent RRGGBB / auto|accent FF8899
 nick|Change your prompt name. Use 1-15 printable characters without spaces.|nick NAME|nick pilot
-profile|Save or reload theme, nick and prompt in /home/astra.cfg. Both editions share it.|profile save / load|profile save
+config|Set a terminal option. Type config to see values and choices. Persist using profile save.|config KEY=VALUE|config size=24
+profile|Save or reload /home/astra.cfg. Geek 1.1 uses key=value.|profile save / load / reset|profile save
 history|Show the last 16 native commands in RAM. Up and Down recall commands.|history|history
 exit|Leave a guest shell. At the native prompt this leaves Astra itself.|exit|exit
 diag|Inspect UEFI input, storage and native tools. RAM files disappear at reboot.|diag|diag
@@ -45,7 +46,7 @@ netcheck|Check for a UEFI network interface before using wget. Requires wired Et
 wget|Save a new HTTPS file via UEFI Ethernet, DHCP and DNS. Maximum 64 KiB.|wget URL [-O FILE]|wget https://upload.wikimedia.org/wikipedia/en/7/73/Trollface.png -O troll.png
 get|Fetch up to 64 KiB of ASCII using IPv4 HTTP only. Inspect with cat, then save.|get http://IP:PORT/FILE|get http://192.168.1.20:8000/hi.c
 getbin|Store a small compatible ELF in a new file. Only a limited ABI is supported.|getbin FILE http://IP/FILE|getbin hello2 http://192.168.1.20:8000/hello.elf
-git|Geek downloads a HEAD file via UEFI. Minimal needs a LAN mirror.|git clone OWNER/REPO [PATH] / files / ls-remote / status / log / pull|git clone akhileshthite/3d-donut
+git|GitHub branch snapshot in RAM or single file package in DAT. Type git for all options.|git branches OWNER/REPO / fetch [-b NAME] OWNER/REPO / ls / show PATH / save PATH|git fetch -b main amirlldl/astra-geek
 pkg|Use pkg list for offline choices. Installed sources live under /home.|pkg list / install / info / run / update / remove NAME|pkg install donut
 bash|Run GNU Bash. Use exit or astra to return. Native commands live outside Bash.|bash [SCRIPT]|bash test.sh
 zsh|Zsh 5.9. In Minimal put ZSH.AST on USB, then pkg install zsh. Exit returns.|zsh [OPTIONS]|zsh --version

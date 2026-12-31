@@ -11,9 +11,9 @@ from web_bridge import serve
 ROOT = Path(__file__).resolve().parent
 PROFILE = ROOT / "VirtualBox"
 VBOX = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Oracle/VirtualBox/VBoxManage.exe"
-NAME = "Astra-Geek-103"
+NAME = "Astra-Geek-110"
 DISK = ROOT / "Home.vdi"
-ISO = ROOT / "Astra-Geek-1.03.iso"
+ISO = ROOT / "Astra-Geek-1.1.iso"
 
 
 def run(*args):

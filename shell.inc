@@ -234,6 +234,17 @@ settheme:
  lea rsi,[autostr]
  lea rdi,[custom]
  call strcopy
+%ifdef GEEK
+ lea rdi,[bg11]
+ lea rsi,[autostr]
+ call strcopy
+ lea rdi,[fg11]
+ lea rsi,[autostr]
+ call strcopy
+ lea rdi,[title11]
+ lea rsi,[autostr]
+ call strcopy
+%endif
  jmp homecmd
 .hint:
  say pnames
@@ -294,6 +305,9 @@ setnick:
  call strcopy
  jmp prompt
 profilecmd:
+%ifdef GEEK
+ jmp profile11
+%endif
  lea rdi,[loadword]
  call same
  jnc .save
@@ -342,6 +356,10 @@ profilecmd:
  say profusage
  jmp prompt
 restore_profile:
+%ifdef GEEK
+ jmp load11
+%endif
+legacy_profile:
  lea rsi,[activecfg]
  call apply_theme
  lea rsi,[profilepath]
@@ -498,7 +516,13 @@ draw_prompt:
  call nl
 .end:
  call accent
+%ifdef GEEK
+ say gap1
+ say symbol11
+ say gap1
+%else
  say arrow
+%endif
  jmp normalcolor
 startcmd:
 homecmd2:
@@ -507,6 +531,35 @@ homecmd:
  jmp prompt
 dashboard:
  call clear
+%ifdef GEEK
+ cmp byte [layout11],'q'
+ je .ok
+ cmp byte [layout11],'c'
+ je .small
+ cmp dword [rows],27
+ jb .small
+ cmp dword [cols],68
+ jae .full
+.small:
+ call titlecolor
+ say edition
+ call accent
+ say brief11
+ cmp dword [rows],12
+ jb .ok
+ call normalcolor
+ say line11
+ call titlecolor
+ say status11
+ say activecfg
+ say gap3
+ say face11
+ say gap3
+ say size11
+ say unit11
+ jmp .ok
+.full:
+%endif
  call accent
  say logo
  call titlecolor
@@ -525,6 +578,9 @@ dashboard:
  say ramhint
 .menu:
  call normalcolor
+%ifdef GEEK
+ say bar11
+%endif
  say board
  call titlecolor
  say tips

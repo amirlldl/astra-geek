@@ -1,9 +1,9 @@
 /* Git smart HTTP v0. One shallow commit. No shells, working tree writes or hooks here. */
 #include "zlib.h"
 
-#define MAX_OBJECTS 2048
-#define MAX_ENTRY 262144
-#define MAX_POOL (6*1024*1024)
+#define MAX_OBJECTS 16384
+#define MAX_ENTRY (32*1024*1024)
+#define MAX_POOL (96*1024*1024)
 typedef struct {
     u8 id[20], *bytes;
     N offset, len;
@@ -14,7 +14,11 @@ static unsigned nobj;
 static u8 pool[MAX_POOL], delta[MAX_ENTRY+1], inflate_heap[98304];
 static N pool_used, heap_used;
 static char repo[80],wanted[96],commit[41],endpoint[180],post[200];
-static char *project;
+static char *project,branch[80];
+static void report(const char *);
+#define SNAP_CAP (64u<<20)
+static N snap_used=64;
+static unsigned snap_files;
 static GitObj *choice;
 static char chosen[96];
 static int best, ties, seen, walked;
@@ -60,6 +64,16 @@ static int simple(char c){
 }
 static int git_args(void){
     char *p=job->url;
+    if(!strncmp(p,"-b ",3)||!strncmp(p,"--branch ",9)){
+        p+=p[1]=='b'?3:9;
+        N k=0;
+        while(*p&&*p!=' '){
+            if(k>=sizeof(branch)-1||(!simple(*p)&&*p!='/'))return 0;
+            branch[k++]=*p++;
+        }
+        if(!k||!*p)return 0;
+        while(*p==' ')p++;
+    }
     if(!strncmp(p,"https://github.com/",19))p+=19;
     N i=0;
     while(*p&&*p!=' '){
@@ -77,6 +91,7 @@ static int git_args(void){
         if(!simple(*p)&&*p!='/')return 0;
         wanted[i]=*p;
     }
+    if(job->mode>=4&&*wanted)return 0;
     append(endpoint,"/");append(endpoint,repo);append(endpoint,".git/info/refs?service=git-upload-pack");
     return 1;
 }
@@ -84,20 +99,42 @@ static int ref_head(u8 *in,N size){
     while(size){
         int n=pktlen(in,size);
         if(n<0)return 0;
-        if(n>=50&&!memcmp(in+44," HEAD",5)&&in[49]==0){
-            u8 id[20];
-            if(!unhex(in+4,id))return 0;
-            memcpy(commit,in+4,40);
-            return 1;
+        if(n>=50){
+            int head=!memcmp(in+44," HEAD",5)&&in[49]==0;
+            int ref=n>56&&!memcmp(in+44," refs/heads/",12);
+            if(ref){
+                int k=56;
+                while(k<n&&in[k]&&in[k]!='\n')k++;
+                N len=k-56;
+                if(job->mode==4&&len&&len<256){
+                    char name[256];
+                    for(N i=0;i<len;i++){
+                        u8 c=in[56+i];name[i]=c>=33&&c<=126?c:'?';
+                    }
+                    name[len]=0;report(name);
+                }
+                head=*branch&&len==strlen(branch)&&!memcmp(in+56,branch,len);
+            }else if(*branch)head=0;
+            if(head&&job->mode!=4){
+                u8 id[20];
+                if(!unhex(in+4,id))return 0;
+                memcpy(commit,in+4,40);
+                return 1;
+            }
         }
         if(!n)n=4;
         size-=n;in+=n;
     }
-    return 0;
+    return job->mode==4&&listed;
 }
 static void upload_request(void){
     endpoint[0]=0;
     append(endpoint,"/");append(endpoint,repo);append(endpoint,".git/git-upload-pack");
+    if(job->mode==5){
+        append(post,"0056want ");append(post,commit);
+        append(post," no-progress side-band-64k ofs-delta\n000ddeepen 1\n00000009done\n");
+        return;
+    }
     append(post,"005dwant ");append(post,commit);
     append(post," no-progress side-band-64k ofs-delta filter\n000ddeepen 1\n001cfilter blob:limit=65537\n00000009done\n");
 }
@@ -243,7 +280,7 @@ static int tree(GitObj *t,char *path,N pos,int depth){
     if(!t||t->type!=2||depth>12)return 0;
     u8 *p=t->bytes,*end=p+t->len;
     while(p<end){
-        if(++walked>8192)return 0;
+        if(++walked>65536)return 0;
         unsigned mode=0;
         while(p<end&&*p!=' '){
             if(*p<'0'||*p>'7'||mode>0177777)return 0;
@@ -252,15 +289,26 @@ static int tree(GitObj *t,char *path,N pos,int depth){
         if(p==end)return 0;
         u8 *s=++p;
         int valid=1;
-        while(p<end&&*p){if(!simple(*p))valid=0;p++;}
+        while(p<end&&*p){if(*p<32||*p>126||*p=='/')valid=0;p++;}
         if(end-p<21||s==p)return 0;
         N n=p-s;
         GitObj *f=lookup(p+1);p+=21;
-        if(!valid||pos+n>=95||(s[0]=='.'&&(n==1||(n==2&&s[1]=='.'))))continue;
+        if(!valid||pos+n>=(job->mode==5?254:95)||(s[0]=='.'&&(n==1||(n==2&&s[1]=='.')))){if(job->mode==5)return 0;continue;}
         memcpy(path+pos,s,n);path[pos+n]=0;
         if(mode==040000){
             path[pos+n]='/';
             if(!tree(f,path,pos+n+1,depth+1))return 0;
+            continue;
+        }
+        if(job->mode==5){
+            if(mode==0160000)continue; /* submodule */
+            if(!f||f->type!=3||snap_used+264+f->len+1>SNAP_CAP)return 0;
+            u8 *record=job->out+snap_used;
+            u32 len=f->len;
+            memcpy(record,&len,4);memcpy(record+4,&mode,4);
+            memcpy(record+8,path,pos+n+1);
+            memcpy(record+264,f->bytes,len);record[264+len]=0;
+            snap_used+=265+len;snap_files++;
             continue;
         }
         if((mode!=0100644&&mode!=0100755)||!ascii_file(f))continue;
@@ -288,9 +336,13 @@ static int git_package(void){
     GitObj *tip=lookup(id);
     if(!tip||tip->type!=1||tip->len<46||memcmp(tip->bytes,"tree ",5)||
        !unhex(tip->bytes+5,id))return 932;
-    char path[96];
-    report(commit);
+    char path[256];
+    if(job->mode!=5)report(commit);
     if(!tree(lookup(id),path,0,0))return 932;
+    if(job->mode==5){
+        memcpy(job->out,&snap_files,4);memcpy(job->out+4,commit,41);
+        job->size=snap_used;return 3;
+    }
     if(!seen)report("No supported ASCII files up to 64 KiB.");
     if(seen>30)report("Showing first 30 supported paths.");
     if(job->mode==2||!choice||ties){
@@ -314,6 +366,7 @@ static int git_package(void){
     }
     u32 hash=2166136261u;
     for(N i=0;i<len;i++)hash=(hash^choice->bytes[i])*16777619u;
+    if(*branch){memcpy(pkg+640,"BR11",4);memcpy(pkg+644,branch,strlen(branch)+1);}
     memcpy(pkg+772,&hash,4);
     memcpy(pkg+800,choice->bytes,len);
     job->size=800+len;return 1;

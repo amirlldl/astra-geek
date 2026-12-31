@@ -294,6 +294,7 @@ unpack:
 .bad:
  stc
  ret
+%ifndef CORE
 commit:
  cmp byte [mounted],1
  jne .ram
@@ -350,6 +351,7 @@ commit:
  say diskerr
 .ram:
  ret
+%endif
 %macro disk_data 0
 blockguid dd 0x964e5b21
  dw 0x6459,0x11d2
@@ -369,8 +371,10 @@ heap dd 0
 currentbank dd 0
 generation dq 0
 align 4096,db 0
+%ifndef CORE
 sectorbuf times BANK db 0
 payload times 4096*496 db 0
+%endif
 %endmacro
 
 

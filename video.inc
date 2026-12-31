@@ -9,10 +9,8 @@ present:
 .draw:
  rangecheck rdi,800*450*4
  mov rsi,rdi
- mov r8d,[cols]
- shl r8d,3
- mov r9d,[rows]
- shl r9d,4
+ mov r8d,[pixel_w]
+ mov r9d,[pixel_h]
  ; reserve two lines of text if possible
  sub r9d,32
  mov eax,r8d
@@ -30,13 +28,11 @@ present:
 .width:
  mov r9d,eax
 .size:
- mov eax,[rows]
- shl eax,4
+ mov eax,[pixel_h]
  sub eax,r9d
  shr eax,1
  imul eax,[pitch]
- mov edi,[cols]
- shl edi,3
+ mov edi,[pixel_w]
  sub edi,r8d
  lea rdi,[rax+rdi*2]
  add rdi,[fb]

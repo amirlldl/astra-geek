@@ -6,7 +6,7 @@ capbin: incbin 'ZSH.AST',ZSIZE,CSIZE
 capbin_end:
 zready db 1
 product db 'GEEK',0
-edition db 'Geek / Astra 1.03',0
+edition db 'Geek / Astra 1.1',0
 %else
 zbinapp: times ZSIZE db 0
 zbinapp_end:
@@ -55,6 +55,20 @@ times 48-($-activecfg) db 0
 nickname equ activecfg+16
 pstyle equ activecfg+32
 custom db 'auto',0,0,0,0,0,0,0,0,0,0,0,0
+%ifdef GEEK
+%macro setting11 2
+%1 db %2,0
+times 16-($-%1) db 0
+%endmacro
+setting11 face11,'nova'
+setting11 size11,'16'
+setting11 leading11,'2'
+setting11 layout11,'full'
+setting11 symbol11,'>'
+setting11 bg11,'auto'
+setting11 fg11,'auto'
+setting11 title11,'auto'
+%endif
 autostr db 'auto',0
 colorhint db 'accent RRGGBB    Example: accent FF8866    Reset: accent auto',10,0
 profilepath db '/home/astra.cfg',0
@@ -85,6 +99,10 @@ shade 'ocean',0x041c32,0xcbe9ff,0x64e4ff,0xffd580
 shade 'slate',0x101419,0xd1d7de,0xa9d2fa,0xffffff
 shade 'matrix',0x010804,0x95d692,0x4eff76,0xdcffcb
 shade 'dusk',0x201e32,0xebe7f2,0xf5c863,0x90bafa
+shade 'graphite',0x121418,0xe6e8ed,0xe3fa73,0x92b7ff
+shade 'lagoon',0x031c22,0xc0ebe5,0x4af0c1,0xffcb86
+shade 'berry',0x201225,0xfadfea,0xff84aa,0xc7a3ff
+shade 'sand',0xeee9da,0x25251e,0x9b4216,0x23505b
 swatches_end:
 paper dd 0
 normal_ink dd 0xeeeeee
@@ -108,7 +126,7 @@ ramhint db '   RAM   Temporary session. Files disappear on reboot.',10,0
 %ifdef GEEK
 board db 10,'   LEARN      man pkg       man edit      help',10
  db '   CREATE     tcc           nasm          lua           gcc',10
- db '   SHELL      zsh           bash          theme         profile',10
+ db '   SHELL      zsh           bash          config        profile',10
  db '   WEB        wget          netcheck      git           man git',10
  db '   MEDIA      photo         audio         video         avtest',10
 %ifdef DOOM
@@ -133,6 +151,6 @@ noentry db 'No manual entry. Use man for the command index.',10,0
 indextitle db 10,'  COMMANDS     Type man NAME for the guide and an example.',10,10,0
 %include "pages.inc"
 quickbuf times 320 db 0
-staged times 64 db 0
+staged times 256 db 0
 
 

@@ -46,7 +46,7 @@ static struct netif net;
 static u32 now,deadline;
 static int ended,ready,started,initialized;
 static struct tcp_pcb *link;
-static u8 rx[2048],tx[2048],stream[32768],body[1048576+65536],seed[48];
+static u8 rx[2048],tx[2048],stream[32768],body[(65u<<20)],seed[48];
 static N head,tail;
 static ip_addr_t address;
 static br_ssl_client_context client;
@@ -178,7 +178,7 @@ static N line_end(N pos,N n){
     return n;
 }
 /* Zero needs more input, one is complete, otherwise an error. */
-static u8 payload[1048576];
+static u8 payload[64u<<20];
 static N limit;
 static int response(N n,int eof){
     N pos=line_end(0,n), length=(N)-1;
@@ -262,7 +262,7 @@ static int exchange(char *host,char *path,int upload){
     append(request,path);
     append(request," HTTP/1.1\r\nHost: ");
     append(request,host);
-    append(request,job->mode?"\r\nUser-Agent: git/2.44.0 (Astra Geek)":"\r\nUser-Agent: AstraGeek/1.03 (https://github.com/amirlldl/astra-geek)");
+    append(request,job->mode?"\r\nUser-Agent: git/2.44.0 (Astra Geek)":"\r\nUser-Agent: AstraGeek/1.1 (https://github.com/amirlldl/astra-geek)");
     append(request,"\r\nAccept-Encoding: identity\r\nConnection: close\r\n");
     if(upload){
         N bytes=strlen(post);
@@ -297,13 +297,18 @@ static int exchange(char *host,char *path,int upload){
     if(tcp_connect(link,&address,443,connected)!=ERR_OK)return 916;
     while(!ready)if(!pump())return 916;
     if(ready<0||!link)return 916;
-    deadline=now+25000;
+    deadline=now+(job->mode?180000:25000);
     br_sslio_init(&io,&client.eng,read_tls,NULL,write_tls,NULL);
     if(br_sslio_write_all(&io,request,len)<0||br_sslio_flush(&io)<0)return 917;
     N have=0;
     while(have<sizeof(body)){
         int got=br_sslio_read(&io,body+have,sizeof(body)-have);
-        if(got>0)have+=got;
+        if(got>0){
+            have+=got;
+            /* For long pack responses avoid reparsing every TLS record. */
+            if(have>(1u<<20)&&have%524288u>=(N)got&&
+               memcmp(body+have-5,"0\r\n\r\n",5))continue;
+        }
         int result=response(have,got<=0&&!br_ssl_engine_last_error(&client.eng));
         if(result)return result;
         if(got<=0)return 918;
@@ -325,6 +330,7 @@ static int request(void){
         int result=exchange("github.com",endpoint,0);
         if(result!=1)return result;
         if(!ref_head(payload,job->size))return 931;
+        if(job->mode==4){job->size=listed;return 2;}
         if(job->mode==3){
             report(commit);job->size=listed;return 2;
         }

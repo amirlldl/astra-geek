@@ -2,11 +2,17 @@ from pathlib import Path as P
 import re,sys,subprocess as sp
 import argparse
 parser=argparse.ArgumentParser()
-parser.add_argument('edition',nargs='?',default='geek',choices=['minimal','geek'])
+parser.add_argument('edition',nargs='?',default='geek',choices=['core','minimal','geek'])
 parser.add_argument('--with-doom',action='store_true')
 args=parser.parse_args()
 geek=args.edition=='geek'
 if args.with_doom and not geek: parser.error('Doom requires Geek')
+if args.edition=='core':
+ sp.run(['nasm','-Ox','-f','bin','core.asm','-o','CORE.EFI'],check=True)
+ size=P('CORE.EFI').stat().st_size
+ sp.run(['nasm','-Ox','-f','bin','miniiso.asm','-DCORE=1','-DEFISIZE='+str(size),'-o','Astra-Core-1.1.iso'],check=True)
+ print('Astra Core 1.1 / EFI bytes',size)
+ sys.exit(0)
 if not P('zprefix.bin').exists(): sys.exit('Run python fetch.py first')
 if geek:
  work=P('.net-build')
@@ -17,7 +23,7 @@ if geek:
  rc=P('geek.rc').read_text()
  if not args.with_doom: rc=''.join(line for line in rc.splitlines(True) if not line.startswith('doom'))
  P('active-geek.rc').write_bytes(rc.encode('ascii'))
-name=('Astra-Geek-1.03-personal' if args.with_doom else 'Astra-Geek-1.03') if geek else 'Astra-Minimal-1.0'
+name=('Astra-Geek-1.1-personal' if args.with_doom else 'Astra-Geek-1.1') if geek else 'Astra-Minimal-1.0'
 a=P('astra.asm').read_text()
 if args.with_doom:
  for filename in ['ZSH.AST','doom.wad','doom.elf']:

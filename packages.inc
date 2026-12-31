@@ -21,6 +21,11 @@ pkgcmd:
  jmp packhelp
 gitcmd:
 %ifdef GEEK
+ opt kwbranches,git_branches
+ opt kwfetch,git_fetch
+ opt kwlsram,git_ls
+ opt kwshowram,git_show
+ opt kwsaveram,git_save
  opt kwfiles,git_list_files
  opt kwhead,git_list_head
 %endif
@@ -535,8 +540,10 @@ kwpull db 'pull',0
 kwserver db 'server',0
 packusage db 'git clone https://github.com/OWNER/REPO.git   git status   git log [NAME]',10
 %ifdef GEEK
- db 'git clone OWNER/REPO [PATH]   git files OWNER/REPO   git ls-remote OWNER/REPO',10
- db 'git pull NAME   git server off    HEAD snapshot / UEFI HTTPS',10
+ db 'git branches OWNER/REPO     git fetch [-b BRANCH] OWNER/REPO  (RAM)',10
+ db 'git ls [PREFIX]   git show PATH   git save PATH  (export to /home)',10
+ db 'git clone -b BRANCH OWNER/REPO (RAM)   add PATH for a DAT package',10
+ db 'git files OWNER/REPO   git ls-remote OWNER/REPO   git pull NAME   git server off',10
 %else
  db 'git server IP:PORT   git pull [NAME]    Single-file snapshot via Git mirror.',10
 %endif

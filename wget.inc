@@ -28,6 +28,31 @@ git_list_head:
  jmp git_native
 git_checkout:
  mov eax,1
+ cmp byte [updating],0
+ jne git_native
+ cmp byte [rsi],'-'
+ jne git_native
+ ; A branch without a path requests the whole tree.
+ mov rdi,rsi
+ xor edx,edx
+.token:
+ inc edx
+.scan:
+ cmp byte [rdi],0
+ je .end
+ cmp byte [rdi],32
+ je .spaces
+ inc rdi
+ jmp .scan
+.spaces:
+ inc rdi
+ cmp byte [rdi],32
+ je .spaces
+ cmp byte [rdi],0
+ jne .token
+.end:
+ cmp edx,3
+ je git_fetch
 git_native:
  cmp byte [bare],0
  jne offline
@@ -35,6 +60,21 @@ git_native:
  je packhelp
  mov [native_mode],eax
  lea rdi,[git_args]
+ cmp byte [updating],0
+ je .repo
+ mov rdx,[updateptr]
+ cmp dword [rdx+META+640],'BR11'
+ jne .repo
+ cmp byte [rdx+META+723],0
+ jne packerror
+ mov dword [rdi],'-b '
+ add rdi,3
+ push rsi
+ lea rsi,[rdx+META+644]
+ call strcopy
+ mov byte [rdi-1],32
+ pop rsi
+.repo:
  call strcopy
  dec rdi
  cmp byte [updating],0
@@ -266,7 +306,14 @@ wget_cmd:
  rep movsb
  mov byte [rdi],0
  lea rax,[download]
+ cmp dword [native_mode],5
+ jne .destination
+ lea rax,[SNAP]
+ mov dword [rax],0
+.destination:
  mov [native_dest],rax
+ mov byte [retry_left],1
+.retry:
  mov dword [native_status],922
  mov qword [native_count],0
  xor ecx,ecx
@@ -300,6 +347,19 @@ wget_cmd:
  xor r8d,r8d
  mov rax,[boot]
  fw [rax+208]
+ cmp dword [native_status],3
+ je snapshot_ready
+ cmp dword [native_status],914
+ jne .result
+ cmp byte [retry_left],0
+ je .result
+ dec byte [retry_left]
+ say retry_msg
+ mov ecx,1200000
+ mov rax,[boot]
+ fw [rax+248]
+ jmp .retry
+.result:
  cmp dword [native_status],2
  je .report
  cmp dword [native_status],1
@@ -458,9 +518,9 @@ native_dest dq 0
 native_url times 256 db 0
 native_mode dd 0,0
 git_args times 352 db 0
-git_wait db 'GitHub / smart HTTP / HEAD',10,0
-git_too_big db 'Git transfer exceeds 1 MiB. Try wget for a single raw file.',10,0
-git_failure db 'Git: 930 usage / 931 no HEAD / 932 invalid or oversized pack. Code ',0
+git_wait db 'GitHub / smart HTTP / HTTPS',10,0
+git_too_big db 'Git transfer exceeds 64 MiB. Try wget for a single raw file.',10,0
+git_failure db 'Git: 930 usage / 931 unknown ref / 932 invalid or oversized pack. Code ',0
 native_bin: incbin '.net-build/web.efi'
 native_end:
 

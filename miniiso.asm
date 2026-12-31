@@ -94,7 +94,9 @@ fat
  dd %4
 %endmacro
 file 'EFI        ',16,2,0
+%ifndef CORE
 file 'PRIME   C  ',32,EFISIZE/2048+4,pend-finish
+%endif
 times 289*512-($-fatbase) db 0
 file '.          ',16,2,0
 file '..         ',16,0,0
@@ -104,7 +106,13 @@ file '.          ',16,3,0
 file '..         ',16,2,0
 file 'BOOTX64 EFI',32,4,finish-start
 times 297*512-($-fatbase) db 0
-start: incbin 'ASTRA.EFI'
+start:
+%ifdef CORE
+ incbin 'CORE.EFI'
+finish:
+%else
+ incbin 'ASTRA.EFI'
 finish: incbin 'prime.c'
+%endif
 pend:
 sector 12310
