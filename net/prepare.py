@@ -17,6 +17,19 @@ def obtain(name,url,expected=None):
         raise ValueError('Wrong SHA256: '+name)
     return f
 
+# The separate EFI boot service driver is built from unmodified iPXE.
+# Keep the driver's source out of the Astra kernel translation units.
+if not P('nic.efidrv').exists():
+    import subprocess, shutil
+    archive=obtain('ipxe-2.0.0.tar.gz',
+        'https://codeload.github.com/ipxe/ipxe/tar.gz/refs/tags/v2.0.0',
+        '9ed6d029be901a0ccc87cb2e5f9c774620f30f84ebdd507c6dd3e1e6229b7bd5')
+    with tarfile.open(archive) as t:
+        t.extractall(filter='data')
+    src=P('ipxe-2.0.0/src')
+    target='bin-x86_64-efi/realtek--intel.efidrv'
+    subprocess.run(['make','-j4',target],cwd=src,check=True)
+    shutil.copyfile(src/target,'nic.efidrv')
 lw=obtain('lwip.zip','https://codeload.github.com/lwip-tcpip/lwip/zip/refs/tags/STABLE-2_2_1_RELEASE','2fdef2de21a907f7d590e91d46ff041e2bd0407f0ab1e82c37d7d39d60cbfd78')
 br=obtain('bear.tar.gz','https://www.bearssl.org/bearssl-0.6.tar.gz','6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14')
 z=obtain('zlib.tar.gz','https://zlib.net/fossils/zlib-1.3.2.tar.gz','bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16')

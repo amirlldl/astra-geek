@@ -45,7 +45,6 @@ miccmd:
  mov eax,[audio_in]
  call number
  say mic4
- call host_status
  jmp prompt
 discordcmd:
  call accent

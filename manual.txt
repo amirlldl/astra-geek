@@ -10,8 +10,10 @@ style|Choose a prompt. Short hides the path. Split puts input on a second line.|
 accent|Pick a six-digit RGB prompt and logo color. Use auto to reset.|accent RRGGBB / auto|accent FF8899
 nick|Change your prompt name. Use 1-15 printable characters without spaces.|nick NAME|nick pilot
 config|Set a terminal option. Type config to see values and choices. Persist using profile save.|config KEY=VALUE|config size=24
-profile|Save or reload /home/astra.cfg. Geek 1.1 uses key=value.|profile save / load / reset|profile save
+profile|Save or reload /home/astra.cfg. Geek 1.11 uses key=value.|profile save / load / reset|profile save
 history|Show the last 16 native commands in RAM. Up and Down recall commands.|history|history
+poweroff|Shut down via UEFI. Unsaved RAM files will be lost.|poweroff|poweroff
+reboot|Restart the machine via UEFI.|reboot|reboot
 exit|Leave a guest shell. At the native prompt this leaves Astra itself.|exit|exit
 diag|Inspect UEFI input, storage and native tools. RAM files disappear at reboot.|diag|diag
 kernel|Show the current device and kernel diagnostics.|kernel|kernel
@@ -42,7 +44,7 @@ venv|Create and select a folder for local commands. It does not isolate processe
 activate|Search an existing folder before /bin for installed commands.|activate DIR|activate lab
 deactivate|Stop searching the selected environment. Its files stay in place.|deactivate|deactivate
 load|Read an ASCII file from the boot ISO into the source buffer.|load FILE|load prime.c
-netcheck|Check for a UEFI network interface before using wget. Requires wired Ethernet.|netcheck|netcheck
+netcheck|Connect wired Ethernet and show PCI ID. Try embedded iPXE if firmware SNP is absent.|netcheck|netcheck
 wget|Save a new HTTPS file via UEFI Ethernet, DHCP and DNS. Maximum 64 KiB.|wget URL [-O FILE]|wget https://upload.wikimedia.org/wikipedia/en/7/73/Trollface.png -O troll.png
 get|Fetch up to 64 KiB of ASCII using IPv4 HTTP only. Inspect with cat, then save.|get http://IP:PORT/FILE|get http://192.168.1.20:8000/hi.c
 getbin|Store a small compatible ELF in a new file. Only a limited ABI is supported.|getbin FILE http://IP/FILE|getbin hello2 http://192.168.1.20:8000/hello.elf
@@ -71,7 +73,7 @@ doomstart|Start the first level immediately. Esc opens the menu. Q quits.|doomst
 doommenu|Open Doom at the title screen. Press Esc and use the arrows and Enter.|doommenu|doommenu
 
 discord|Check Windows bridge status. Start sharing manually in Discord on the host.|discord|discord
-mic|Count USB audio interfaces and show Windows input names if connected.|mic|mic
+mic|Count USB audio interfaces and active endpoints in UEFI.|mic|mic
 elfinfo|Check ELF64 headers, load ranges and interpreter without running the program.|elfinfo FILE|elfinfo /bin/hello
 linux|Run a trusted x86-64 ELF in DAT or USB root. Static and musl are preferred.|linux FILE [ARGS]|linux jq -n 6*7
 libadd|Load a trusted shared library for this boot. Optional alias sets its SONAME.|libadd FILE [SONAME]|libadd libc.so.6

@@ -23,11 +23,11 @@ gitcmd:
 %ifdef GEEK
  opt kwbranches,git_branches
  opt kwfetch,git_fetch
+ opt kwhead,git_list_head
  opt kwlsram,git_ls
  opt kwshowram,git_show
  opt kwsaveram,git_save
  opt kwfiles,git_list_files
- opt kwhead,git_list_head
 %endif
  opt kwclone,packfetch
  opt kwlog,packlog

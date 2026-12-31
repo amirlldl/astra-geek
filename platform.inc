@@ -6,6 +6,7 @@ handle dq 0
 cin dq 0
 cout dq 0
 boot dq 0
+runtime_table dq 0
 watch dq 0
 index dq 0
 keystroke dd 0

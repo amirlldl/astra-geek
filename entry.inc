@@ -56,6 +56,8 @@ entry:
  lea rsp,[shellstack]
  mov [stacktop],rsp
  mov [handle],rcx
+ mov rax,[rdx+88]
+ mov [runtime_table],rax
  mov rax,[rdx+96]
  mov [boot],rax
  mov rcx,[rdx+48]

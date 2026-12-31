@@ -228,6 +228,89 @@ readline:
 %include "kernel.inc"
 %include "shell.inc"
 %include "voice.inc"
+; ResetSystem is a Runtime Service. The native shell must first restore
+; the original firmware address space, even after ExitBootServices.
+poweroff_cmd:
+ mov ecx,2
+ jmp system_reset
+reboot_cmd:
+ xor ecx,ecx
+system_reset:
+ cmp byte [rsi],0
+ jne .usage
+ cmp byte [bare],0
+ je .invoke
+ push rcx
+ call leave_vm
+ pop rcx
+.invoke:
+ cmp ecx,2
+ jne .uefi
+ ; Some VirtualBox EFI versions halt on ResetShutdown. Only use
+ ; PIIX4 S5 with both VBox VGA and a verified virtual PM I/O BAR.
+ mov eax,1
+ cpuid
+ test ecx,0x80000000
+ jz .shutdown
+ mov ecx,0x80000000
+ xor r8d,r8d
+ xor r9d,r9d
+.scan:
+ mov dx,0xcf8
+ mov eax,ecx
+ out dx,eax
+ mov dx,0xcfc
+ in eax,dx
+ cmp eax,0xbeef80ee
+ jne .pm
+ mov r8d,1
+.pm:
+ cmp eax,0x71138086
+ jne .next
+ mov r9d,ecx
+.next:
+ add ecx,0x100
+ cmp ecx,0x80010000
+ jb .scan
+ test r8d,r8d
+ jz .shutdown
+ test r9d,r9d
+ jz .shutdown
+ mov dx,0xcf8
+ lea eax,[r9+0x40]
+ out dx,eax
+ mov dx,0xcfc
+ in eax,dx
+ cmp eax,0x1000
+ jb .shutdown
+ cmp eax,0xffc1
+ ja .shutdown
+ mov edx,eax
+ and eax,63
+ cmp eax,1
+ jne .shutdown
+ add edx,3
+ in ax,dx
+ and ax,0xc3ff
+ or ax,0x3400
+ out dx,ax
+.shutdown:
+ mov ecx,2
+.uefi:
+ xor edx,edx
+ xor r8d,r8d
+ xor r9d,r9d
+ mov rax,[runtime_table]
+ fw [rax+104]
+ cmp byte [bare],0
+ je .failed
+ call enter_vm
+.failed:
+ say power_failed
+ jmp prompt
+.usage:
+ say power_usage
+ jmp prompt
 %ifdef GEEK
 %include "studio.inc"
 %include "tree.inc"
@@ -245,8 +328,10 @@ wget_data
 voice_data
 linux_data
 %include "platform.inc"
+power_failed db 'UEFI ResetSystem returned unexpectedly.',10,0
+power_usage db 'Use poweroff or reboot without arguments.',10,0
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.1',10,0
+titlemsg db '  G E E K   /   ASTRA 1.11',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif
@@ -290,6 +375,8 @@ command 'squares',example2
 command 'edit',edit
 command 'append',append
 command 'clear',cls
+command 'poweroff',poweroff_cmd
+command 'reboot',reboot_cmd
 command 'exit',quit
 command 'cc',compile
 command 'go',go
@@ -439,6 +526,8 @@ commands:
  row edit
  row append
  row cls
+ row poweroff_cmd
+ row reboot_cmd
  row quit
  row compile
  row go

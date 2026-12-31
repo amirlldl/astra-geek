@@ -1,25 +1,19 @@
-; Query SNP availability before initiating DHCP. No disk or IP changes.
+%include "ethernet.inc"
 netcheck:
  cmp byte [bare],0
  jne offline
- call connect_nic
- lea rcx,[snp_guid]
- xor edx,edx
- lea r8,[snp_instance]
- mov rax,[boot]
- fw [rax+320]
- test rax,rax
- jnz .missing
+ call ensure_ethernet
+ pushfq
+ call nic_info
+ popfq
+ jc prompt
+ cmp byte [driver_started],0
+ je .ready
+ say driver_up
+.ready:
  say net_present
  jmp prompt
-.missing:
- say native_nic
- mov eax,920
- call number
- call nl
- jmp prompt
 
-; Use local UEFI networking, retaining the explicit VirtualBox COM3 option.
 git_list_files:
  mov eax,2
  jmp git_native
@@ -94,7 +88,7 @@ git_native:
 wget_cmd:
  mov dword [native_mode],0
  cmp byte [bare],0
- jne .offline
+ jne offline
  cmp dword [rsi],'http'
  jne .usage
  cmp dword [rsi+4],'s://'
@@ -162,91 +156,7 @@ wget_cmd:
  test rbx,rbx
  jz full
  mov [wget_slot],rbx
- mov byte [web_direct],0
- mov eax,1
- cpuid
- test ecx,0x80000000
- jz .direct
- ; Match the VirtualBox graphics device before touching COM3.
- mov ecx,0x80000000
-.pci:
- mov dx,0xcf8
- mov eax,ecx
- out dx,eax
- mov dx,0xcfc
- in eax,dx
- cmp eax,0xbeef80ee
- je .uart
- add ecx,0x800
- cmp ecx,0x80010000
- jb .pci
  jmp .direct
-.uart:
- mov dx,0x3ed
- in al,dx
- cmp al,255
- je .direct
- mov dx,0x3e9
- xor al,al
- out dx,al
- mov dx,0x3eb
- mov al,128
- out dx,al
- mov dx,0x3e8
- mov al,1
- out dx,al
- inc dx
- xor al,al
- out dx,al
- mov dx,0x3eb
- mov al,3
- out dx,al
- dec dx
- mov al,7
- out dx,al
- mov dx,0x3ec
- mov al,3
- out dx,al
- say wget_wait
- mov rsi,[wget_url]
-.send:
- mov bl,10
- cmp rsi,[wget_end]
- jae .sendbyte
- mov bl,[rsi]
- inc rsi
-.sendbyte:
- mov ecx,200000
- mov dx,0x3ed
-.wait:
- in al,dx
- test al,32
- jnz .write
- pause
- loop .wait
- jmp .offline
-.write:
- mov dx,0x3e8
- mov al,bl
- out dx,al
- cmp bl,10
- jne .send
- lea rdi,[wget_header]
- mov esi,12
- mov ebx,30000
- call .receive
- cmp dword [wget_header],'AW01'
- jne .corrupt
- mov esi,[wget_header+4]
- test esi,esi
- jz .error
- cmp esi,65536
- ja .corrupt
- lea rdi,[download]
- mov ebx,12000
- call .receive
- mov ecx,[wget_header+4]
- lea rsi,[download]
 .classify:
  mov eax,2166136261
  xor edx,edx
@@ -270,10 +180,6 @@ wget_cmd:
  imul eax,16777619
  inc rsi
  loop .hash
- cmp byte [web_direct],1
- je .store
- cmp eax,[wget_header+8]
- jne .corrupt
 .store:
  mov rbx,[wget_slot]
  push r8
@@ -295,8 +201,8 @@ wget_cmd:
  jmp changed
 .direct:
  say native_wait
- mov byte [web_direct],1
- call connect_nic
+ call ensure_ethernet
+ jc prompt
  mov rsi,[wget_url]
  mov rcx,[wget_end]
  sub rcx,rsi
@@ -447,26 +353,6 @@ wget_cmd:
  call number
  call nl
  jmp prompt
-.receive:
- mov dx,0x3ed
- in al,dx
- test al,14
- jnz .corrupt
- test al,1
- jnz .read
- mov ecx,1000
- mov rax,[boot]
- fw [rax+248]
- dec ebx
- jnz .receive
- jmp .offline
-.read:
- mov dx,0x3e8
- in al,dx
- stosb
- dec esi
- jnz .receive
- ret
 .error:
  mov eax,[wget_header+8]
  cmp eax,413
@@ -490,13 +376,11 @@ wget_cmd:
 .exists:
  say wget_exists
  jmp prompt
-.offline:
- say wget_host
- jmp prompt
 .usage:
  say wget_use
  jmp prompt
 %macro wget_data 0
+ethernet_data
 snp_guid dd 0xa19832b9,0x11d3ac25,0x90002d9a,0x4dc13f27
 snp_instance dq 0
 net_present db 'UEFI SNP detected. Use wget to test DHCP, DNS and TLS.',10,0
@@ -507,7 +391,6 @@ native_dhcp db 'DHCP timeout. Check Ethernet cable and router.',10,0
 native_dns db 'DNS lookup failed. Check hostname and router.',10,0
 native_tls db 'TLS verification or handshake failed. Check clock. TLS code ',0
 native_failed db 'Network failure. See README. Code ',0
-web_direct db 0
 align 8,db 0
 native_handle dq 0
 native_job dd 0x3254454e
@@ -528,13 +411,11 @@ wget_url dq 0
 wget_end dq 0
 wget_slot dq 0
 wget_header times 12 db 0
-wget_wait db 'Fetching HTTPS via Windows...',10,0
 wget_use db 'wget https://host/path [-O name.png]  /  new short file name',10,0
 wget_ok db 'Saved ',0
 wget_size db '   bytes: ',0
 wget_http db 'HTTP error ',0
 wget_net db 'HTTPS failed. Check URL, certificate and Internet access.',10,0
-wget_host db 'No reply. Start Geek with the Windows Web launcher.',10,0
 wget_exists db 'File exists. Choose another name with -O.',10,0
 wget_large db 'Too large for Astra storage (64 KiB maximum).',10,0
 wget_fail db 'Transfer interrupted or invalid checksum. No file saved.',10,0
