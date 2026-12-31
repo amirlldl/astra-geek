@@ -45,7 +45,7 @@ netcheck|Check for a UEFI network interface before using wget. Requires wired Et
 wget|Save a new HTTPS file via UEFI Ethernet, DHCP and DNS. Maximum 64 KiB.|wget URL [-O FILE]|wget https://upload.wikimedia.org/wikipedia/en/7/73/Trollface.png -O troll.png
 get|Fetch up to 64 KiB of ASCII using IPv4 HTTP only. Inspect with cat, then save.|get http://IP:PORT/FILE|get http://192.168.1.20:8000/hi.c
 getbin|Store a small compatible ELF in a new file. Only a limited ABI is supported.|getbin FILE http://IP/FILE|getbin hello2 http://192.168.1.20:8000/hello.elf
-git|Single-file snapshots. First set git server IP:PORT for a prepared LAN mirror.|git server / clone / status / log / pull|git clone akhileshthite/3d-donut
+git|Geek downloads a HEAD file via UEFI. Minimal needs a LAN mirror.|git clone OWNER/REPO [PATH] / files / ls-remote / status / log / pull|git clone akhileshthite/3d-donut
 pkg|Use pkg list for offline choices. Installed sources live under /home.|pkg list / install / info / run / update / remove NAME|pkg install donut
 bash|Run GNU Bash. Use exit or astra to return. Native commands live outside Bash.|bash [SCRIPT]|bash test.sh
 zsh|Zsh 5.9. In Minimal put ZSH.AST on USB, then pkg install zsh. Exit returns.|zsh [OPTIONS]|zsh --version

@@ -19,6 +19,9 @@ def obtain(name,url,expected=None):
 
 lw=obtain('lwip.zip','https://codeload.github.com/lwip-tcpip/lwip/zip/refs/tags/STABLE-2_2_1_RELEASE','2fdef2de21a907f7d590e91d46ff041e2bd0407f0ab1e82c37d7d39d60cbfd78')
 br=obtain('bear.tar.gz','https://www.bearssl.org/bearssl-0.6.tar.gz','6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14')
+z=obtain('zlib.tar.gz','https://zlib.net/fossils/zlib-1.3.2.tar.gz','bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16')
+if not P('zlib-1.3.2/inflate.c').exists():
+    with tarfile.open(z) as t: t.extractall(filter='data')
 if not P('lwip-STABLE-2_2_1_RELEASE/src').exists():
     with zipfile.ZipFile(lw) as z: z.extractall()
 if not P('bearssl-0.6/src').exists():

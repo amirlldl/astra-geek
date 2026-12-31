@@ -1,4 +1,4 @@
-/* Native, single-request UEFI client for Astra. No libc, host bridge or disk I/O. */
+/* Native UEFI client for Astra. No libc, host bridge or disk I/O. */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -26,6 +26,7 @@ typedef struct {
     u32 magic, status, size, detail;
     u8 *out;
     char url[256];
+    u32 mode, reserved;
 } Job;
 typedef struct {u32 state, hwlen, hdr, mtu, nvsize, access, mask, filters, max, count;
                 u8 multicast[16][32], mac[32];} Mode;
@@ -45,7 +46,7 @@ static struct netif net;
 static u32 now,deadline;
 static int ended,ready,started,initialized;
 static struct tcp_pcb *link;
-static u8 rx[2048],tx[2048],stream[32768],body[81920],seed[48];
+static u8 rx[2048],tx[2048],stream[32768],body[1048576+65536],seed[48];
 static N head,tail;
 static ip_addr_t address;
 static br_ssl_client_context client;
@@ -177,6 +178,8 @@ static N line_end(N pos,N n){
     return n;
 }
 /* Zero needs more input, one is complete, otherwise an error. */
+static u8 payload[1048576];
+static N limit;
 static int response(N n,int eof){
     N pos=line_end(0,n), length=(N)-1;
     if(pos==n)return 0;
@@ -203,7 +206,7 @@ static int response(N n,int eof){
                 int x=body[pos++]-'0';
                 if(x<0||x>9)return 905;
                 length=length*10+x;
-                if(length>65536)return 413;
+                if(length>limit)return 413;
             }
         }else if(prefix(body+pos,end-pos,"transfer-encoding:")){
             pos+=18;
@@ -226,7 +229,7 @@ static int response(N n,int eof){
                 else if((c|32)>='a'&&(c|32)<='f')c=(c|32)-'a'+10;
                 else return 905;
                 count=count*16+c;
-                if(count+used>65536)return 413;
+                if(count+used>limit)return 413;
             }
             if(pos==start)return 905;
             pos=end+2;
@@ -236,7 +239,7 @@ static int response(N n,int eof){
                 job->size=used;return 1;
             }
             if(n-pos<count+2)return 0;
-            memcpy(job->out+used,body+pos,count);
+            memcpy(payload+used,body+pos,count);
             used+=count;pos+=count;
             if(body[pos++]!=13||body[pos++]!=10)return 905;
         }
@@ -246,31 +249,34 @@ static int response(N n,int eof){
         length=n-pos;
     }
     if(!length)return 905;
-    if(length>65536)return 413;
+    if(length>limit)return 413;
     if(n-pos<length)return 0;
-    memcpy(job->out,body+pos,length);
+    memcpy(payload,body+pos,length);
     job->size=length;return 1;
 }
-static int request(void){
-    if(memcmp(job->url,"https://",8))return 901;
-    char host[254]={0};
-    char *start=job->url+8,*path=strchr(start,'/');
-    N h=path?(N)(path-start):strlen(start);
-    if(!h||h>=sizeof(host))return 901;
-    for(N i=0;i<h;i++){
-        int ch=start[i]|32;
-        if(!(ch>='a'&&ch<='z')&&!(ch>='0'&&ch<='9')&&ch!='-'&&ch!='.')return 901;
+#include "git.inc"
+
+static int exchange(char *host,char *path,int upload){
+    char request[1024]={0};
+    append(request,upload?"POST ":"GET ");
+    append(request,path);
+    append(request," HTTP/1.1\r\nHost: ");
+    append(request,host);
+    append(request,job->mode?"\r\nUser-Agent: git/2.44.0 (Astra Geek)":"\r\nUser-Agent: AstraGeek/1.03 (https://github.com/amirlldl/astra-geek)");
+    append(request,"\r\nAccept-Encoding: identity\r\nConnection: close\r\n");
+    if(upload){
+        N bytes=strlen(post);
+        if(bytes<100||bytes>199)return 933;
+        char count[4]={'1','0'+bytes/10%10,'0'+bytes%10,0};
+        append(request,"Content-Type: application/x-git-upload-pack-request\r\nAccept: application/x-git-upload-pack-result\r\nContent-Length: ");
+        append(request,count);append(request,"\r\n");
     }
-    memcpy(host,start,h);
-    if(!path)path="/";
-    for(char *p=path;*p;p++)if(*p<33||*p>126)return 901;
-    char request[768];N len=0;
-    const char *parts[]={"GET ",path," HTTP/1.1\r\nHost: ",host,"\r\nUser-Agent: AstraGeek/1.02 (https://github.com/amirlldl/astra-geek)\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"};
-    for(int i=0;i<5;i++){
-        N l=strlen(parts[i]);memcpy(request+len,parts[i],l);len+=l;
-    }
-    if(!entropy())return 910;
-    br_hmac_drbg_init(&gen,&br_sha256_vtable,seed,sizeof(seed));
+    append(request,"\r\n");
+    if(upload)append(request,post);
+    N len=strlen(request);
+    head=tail=ready=ended=0;
+    job->size=0;
+    limit=job->mode?sizeof(payload):65536;
     br_ssl_client_init_full(&client,&verifier,anchors,sizeof(anchors)/sizeof(*anchors));
     if(!settime())return 911;
     br_ssl_engine_set_buffer(&client.eng,iobuf,sizeof(iobuf),1);
@@ -278,13 +284,6 @@ static int request(void){
     br_hmac_drbg_generate(&gen,fresh,sizeof(fresh));
     br_ssl_engine_inject_entropy(&client.eng,fresh,sizeof(fresh));
     if(!br_ssl_client_reset(&client,host,0))return 912;
-    lwip_init();
-    if(!netif_add(&net,NULL,NULL,NULL,NULL,setup,ethernet_input))return 913;
-    netif_set_default(&net);
-    netif_set_up(&net);
-    deadline=15000;
-    if(dhcp_start(&net)!=ERR_OK)return 914;
-    while(!dhcp_supplied_address(&net))if(!pump())return 914;
     deadline=now+8000;
     err_t e=dns_gethostbyname(host,&address,resolved,NULL);
     if(e==ERR_INPROGRESS){
@@ -310,6 +309,46 @@ static int request(void){
         if(got<=0)return 918;
     }
     return 413;
+}
+static int request(void){
+    if(job->mode&&!git_args())return 930;
+    if(!entropy())return 910;
+    br_hmac_drbg_init(&gen,&br_sha256_vtable,seed,sizeof(seed));
+    lwip_init();
+    if(!netif_add(&net,NULL,NULL,NULL,NULL,setup,ethernet_input))return 913;
+    netif_set_default(&net);
+    netif_set_up(&net);
+    deadline=15000;
+    if(dhcp_start(&net)!=ERR_OK)return 914;
+    while(!dhcp_supplied_address(&net))if(!pump())return 914;
+    if(job->mode){
+        int result=exchange("github.com",endpoint,0);
+        if(result!=1)return result;
+        if(!ref_head(payload,job->size))return 931;
+        if(job->mode==3){
+            report(commit);job->size=listed;return 2;
+        }
+        if(link){tcp_abort(link);link=NULL;}
+        upload_request();
+        result=exchange("github.com",endpoint,1);
+        if(result!=1)return result;
+        return git_package();
+    }
+    if(memcmp(job->url,"https://",8))return 901;
+    char host[254]={0};
+    char *start=job->url+8,*path=strchr(start,'/');
+    N h=path?(N)(path-start):strlen(start);
+    if(!h||h>=sizeof(host))return 901;
+    for(N i=0;i<h;i++){
+        int ch=start[i]|32;
+        if(!(ch>='a'&&ch<='z')&&!(ch>='0'&&ch<='9')&&ch!='-'&&ch!='.')return 901;
+    }
+    memcpy(host,start,h);
+    if(!path)path="/";
+    for(char *p=path;*p;p++)if(*p<33||*p>126)return 901;
+    int result=exchange(host,path,0);
+    if(result==1)memcpy(job->out,payload,job->size);
+    return result;
 }
 static int open_nic(void){
     if(nic->mode->state==0){

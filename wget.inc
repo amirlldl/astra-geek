@@ -20,7 +20,39 @@ netcheck:
  jmp prompt
 
 ; Use local UEFI networking, retaining the explicit VirtualBox COM3 option.
+git_list_files:
+ mov eax,2
+ jmp git_native
+git_list_head:
+ mov eax,3
+ jmp git_native
+git_checkout:
+ mov eax,1
+git_native:
+ cmp byte [bare],0
+ jne offline
+ cmp byte [rsi],0
+ je packhelp
+ mov [native_mode],eax
+ lea rdi,[git_args]
+ call strcopy
+ dec rdi
+ cmp byte [updating],0
+ je .ready
+ mov byte [rdi],32
+ inc rdi
+ mov rsi,[updateptr]
+ add rsi,META+144
+ call strcopy
+ dec rdi
+.ready:
+ lea rax,[git_args]
+ mov [wget_url],rax
+ mov [wget_end],rdi
+ say git_wait
+ jmp wget_cmd.direct
 wget_cmd:
+ mov dword [native_mode],0
  cmp byte [bare],0
  jne .offline
  cmp dword [rsi],'http'
@@ -261,15 +293,33 @@ wget_cmd:
  jnz .unload
  mov rax,[loaded]
  lea rdx,[native_job]
- mov dword [rax+48],280
+ mov dword [rax+48],288
  mov [rax+56],rdx
  mov rcx,[native_handle]
  xor edx,edx
  xor r8d,r8d
  mov rax,[boot]
  fw [rax+208]
+ cmp dword [native_status],2
+ je .report
  cmp dword [native_status],1
  jne .native_error
+ cmp dword [native_mode],0
+ je .normal
+ lea rsi,[download]
+ lea rdi,[download+48]
+ mov [expected],rdi
+ mov ecx,[native_count]
+ jmp receivepack
+.report:
+ mov ecx,[native_count]
+ cmp ecx,65535
+ ja packerror
+ lea rsi,[download]
+ mov byte [rsi+rcx],0
+ call puts
+ jmp prompt
+.normal:
  mov ecx,[native_count]
  test ecx,ecx
  jz .corrupt
@@ -287,6 +337,13 @@ wget_cmd:
  jmp prompt
 .native_error:
  mov eax,[native_status]
+ cmp eax,930
+ jae .git_error
+ cmp eax,413
+ jne .other_status
+ cmp dword [native_mode],0
+ jne .git_large
+.other_status:
  mov [wget_header+8],eax
  cmp eax,900
  jb .error
@@ -299,6 +356,15 @@ wget_cmd:
  cmp eax,920
  jae .nic
  say native_failed
+ mov eax,[native_status]
+ call number
+ call nl
+ jmp prompt
+.git_large:
+ say git_too_big
+ jmp prompt
+.git_error:
+ say git_failure
  mov eax,[native_status]
  call number
  call nl
@@ -390,6 +456,11 @@ native_count dd 0
 native_detail dd 0
 native_dest dq 0
 native_url times 256 db 0
+native_mode dd 0,0
+git_args times 352 db 0
+git_wait db 'GitHub / smart HTTP / HEAD',10,0
+git_too_big db 'Git transfer exceeds 1 MiB. Try wget for a single raw file.',10,0
+git_failure db 'Git: 930 usage / 931 no HEAD / 932 invalid or oversized pack. Code ',0
 native_bin: incbin '.net-build/web.efi'
 native_end:
 

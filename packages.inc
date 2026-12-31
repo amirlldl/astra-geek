@@ -20,6 +20,10 @@ pkgcmd:
  opt kwupdate,packpull
  jmp packhelp
 gitcmd:
+%ifdef GEEK
+ opt kwfiles,git_list_files
+ opt kwhead,git_list_head
+%endif
  opt kwclone,packfetch
  opt kwlog,packlog
  opt kwstatus,packlist
@@ -32,6 +36,15 @@ packerror:
  say packbad
  jmp prompt
 packserver:
+%ifdef GEEK
+ lea rdi,[kwoff]
+ call same
+ jnc .normal
+ mov byte [server],0
+ say gitdefault
+ jmp prompt
+.normal:
+%endif
  cmp byte [rsi],0
  je .show
  lea rdi,[server]
@@ -54,6 +67,13 @@ packserver:
 .copy:
  call strcopy
 .show:
+%ifdef GEEK
+ cmp byte [server],0
+ jne .mirror
+ say gitdefault
+ jmp prompt
+.mirror:
+%endif
  say server
  call nl
  jmp prompt
@@ -230,6 +250,11 @@ packrun:
  je tcccmd
  cmp byte [rbx+META+8],'l'
  je luacmd
+ cmp byte [rbx+META+8],'t'
+ jne .shell
+ say textonly
+ jmp prompt
+.shell:
  jmp bashcmd
 packpull:
  call findpack
@@ -313,6 +338,9 @@ packfetch:
 .ready:
  cmp byte [server],0
  jne remote
+%ifdef GEEK
+ jmp git_checkout
+%endif
  lea rdi,[donutrepo]
  call same
  jnc nomirror
@@ -328,7 +356,11 @@ nomirror:
  jmp prompt
 remote:
  cmp byte [server],0
+%ifdef GEEK
+ je git_checkout
+%else
  je nomirror
+%endif
  cmp byte [bare],0
  jne offline
  mov [expected],rsi
@@ -440,6 +472,9 @@ receivepack:
  stosb
  jmp .name
 .suffix:
+ lea rsi,[txtext]
+ cmp byte [r15+8],'t'
+ je .ok
  lea rsi,[cext]
  cmp byte [r15+8],'c'
  je .ok
@@ -481,6 +516,12 @@ receivepack:
  say conflictmsg
  jmp prompt
 %macro package_data 0
+kwfiles db 'files',0
+kwhead db 'ls-remote',0
+kwoff db 'off',0
+gitdefault db 'GitHub HTTPS via UEFI (no mirror)',10,0
+txtext db '.txt',0
+textonly db 'Text snapshot. Read it with cat /home/NAME.txt.',10,0
 kwlist db 'list',0
 kwinstall db 'install',0
 kwremove db 'remove',0
@@ -493,7 +534,12 @@ kwstatus db 'status',0
 kwpull db 'pull',0
 kwserver db 'server',0
 packusage db 'git clone https://github.com/OWNER/REPO.git   git status   git log [NAME]',10
+%ifdef GEEK
+ db 'git clone OWNER/REPO [PATH]   git files OWNER/REPO   git ls-remote OWNER/REPO',10
+ db 'git pull NAME   git server off    HEAD snapshot / UEFI HTTPS',10
+%else
  db 'git server IP:PORT   git pull [NAME]    Single-file snapshot via Git mirror.',10
+%endif
  db 'pkg list   pkg install NAME|OWNER/REPO   pkg run NAME [file]  pkg info NAME',10
  db 'pkg update NAME   pkg remove NAME   Esc stops a sleeping animation.',10,0
 %ifdef GEEK

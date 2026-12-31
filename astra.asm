@@ -469,7 +469,7 @@ wide dd 0
 crlf dw 13,10,0
 bare db 0
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.02',10,0
+titlemsg db '  G E E K   /   ASTRA 1.03',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif

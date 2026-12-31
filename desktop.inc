@@ -6,7 +6,7 @@ capbin: incbin 'ZSH.AST',ZSIZE,CSIZE
 capbin_end:
 zready db 1
 product db 'GEEK',0
-edition db 'Geek / Astra 1.02',0
+edition db 'Geek / Astra 1.03',0
 %else
 zbinapp: times ZSIZE db 0
 zbinapp_end:
@@ -109,7 +109,7 @@ ramhint db '   RAM   Temporary session. Files disappear on reboot.',10,0
 board db 10,'   LEARN      man pkg       man edit      help',10
  db '   CREATE     tcc           nasm          lua           gcc',10
  db '   SHELL      zsh           bash          theme         profile',10
- db '   WEB        wget          netcheck      man wget',10
+ db '   WEB        wget          netcheck      git           man git',10
  db '   MEDIA      photo         audio         video         avtest',10
 %ifdef DOOM
  db '   PLAY       doom          doommenu      donut         dx9',10,0
