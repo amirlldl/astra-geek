@@ -10,9 +10,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 PROFILE = ROOT / "VirtualBox"
 VBOX = Path(shutil.which("VBoxManage") or Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Oracle/VirtualBox/VBoxManage.exe")
-NAME = "Astra-Geek-111"
+NAME = "Astra-Geek-112"
 DISK = ROOT / "Home.vdi"
-ISO = ROOT / "Astra-Geek-1.11.iso"
+ISO = ROOT / "Astra-Geek-1.12.iso"
 
 
 def run(*args):

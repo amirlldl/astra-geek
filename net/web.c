@@ -262,7 +262,7 @@ static int exchange(char *host,char *path,int upload){
     append(request,path);
     append(request," HTTP/1.1\r\nHost: ");
     append(request,host);
-    append(request,job->mode?"\r\nUser-Agent: git/2.44.0 (Astra Geek)":"\r\nUser-Agent: AstraGeek/1.11 (https://github.com/amirlldl/astra-geek)");
+    append(request,job->mode?"\r\nUser-Agent: git/2.44.0 (Astra Geek)":"\r\nUser-Agent: AstraGeek/1.12 (https://github.com/amirlldl/astra-geek)");
     append(request,"\r\nAccept-Encoding: identity\r\nConnection: close\r\n");
     if(upload){
         N bytes=strlen(post);

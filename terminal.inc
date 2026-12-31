@@ -1,5 +1,9 @@
 ; A minimal CSI parser for terminal programs. Only clear and cursor motion.
 ansi_put:
+%ifdef GEEK
+ cmp byte [vim_active],1
+ je vim_out
+%endif
  cmp byte [escstate],0
  jne .esc
  cmp al,27
@@ -30,6 +34,19 @@ ansi_put:
  ret
 .final:
  mov byte [escstate],0
+%ifdef GEEK
+ cmp al,'m'
+ jne .motion
+ lea rdx,[neo_app]
+ cmp [toolrec],rdx
+ jne .return
+ cmp dword [escarg],36
+ je accent
+ cmp dword [escarg],34
+ je titlecolor
+ jmp normalcolor
+.motion:
+%endif
  cmp al,'H'
  je .home
  cmp al,'J'
@@ -61,6 +78,10 @@ nanosleep:
  imul rax,1000000000
  add rax,rdx
  mov rbx,rax
+%ifdef GEEK
+ cmp byte [vim_active],1
+ je vim_sleep
+%endif
  call guest_pause
  test eax,eax
  jz zero

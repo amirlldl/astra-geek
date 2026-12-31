@@ -15,7 +15,11 @@ org 0
 
  jmp startup
 welcome:
+%ifdef GEEK
+ call clear
+%else
  call dashboard
+%endif
 prompt:
  mov rsp,[stacktop]
  mov byte [locateonly],0
@@ -312,6 +316,7 @@ system_reset:
  say power_usage
  jmp prompt
 %ifdef GEEK
+%include "vim.inc"
 %include "studio.inc"
 %include "tree.inc"
 %include "wget.inc"
@@ -321,6 +326,7 @@ data_start:
 anchor dq 0x20000000
 %include "desktop.inc"
 %ifdef GEEK
+vim_data
 studio_data
 tree_data
 wget_data
@@ -331,7 +337,7 @@ linux_data
 power_failed db 'UEFI ResetSystem returned unexpectedly.',10,0
 power_usage db 'Use poweroff or reboot without arguments.',10,0
 %ifdef GEEK
-titlemsg db '  G E E K   /   ASTRA 1.11',10,0
+titlemsg db '  G E E K   /   ASTRA 1.12',10,0
 %else
 titlemsg db '  ASTRA   /   MINIMAL 1.0',10,0
 %endif
@@ -432,6 +438,8 @@ command 'astra',homecmd2
 command 'start',startcmd
 command 'donut',quickdonut
 %ifdef GEEK
+command 'neofetch',neo_cmd
+command 'vim',vim_cmd
 command 'config',config_cmd
 command 'netcheck',netcheck
 command 'wget',wget_cmd
@@ -471,6 +479,8 @@ commands:
  row startcmd
  row quickdonut
 %ifdef GEEK
+ row neo_cmd
+ row vim_cmd
  row config_cmd
  row netcheck
  row wget_cmd

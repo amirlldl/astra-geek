@@ -121,3 +121,5 @@ https://gitlab.alpinelinux.org/alpine/aports/-/blob/f1c200cd047f2bbd6dfffc9ddb73
 ZSH.AST contains bin/zsh followed by usr/lib/libcap.so.2.78. See addon.inc for sizes.
 
 
+Vim 9.1.1566 (Vim license), built separately with vim_build.py from unmodified source
+https://github.com/vim/vim/tree/v9.1.1566

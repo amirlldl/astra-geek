@@ -488,6 +488,10 @@ draw_prompt:
  say nickname
  cmp byte [pstyle+1],'h'
  je .end
+%ifdef GEEK
+ mov al,':'
+ call putc
+%else
  mov al,'@'
  call putc
  say product
@@ -500,6 +504,7 @@ draw_prompt:
  jmp .path
 .ram:
  say storage2
+%endif
 .path:
  call titlecolor
  say workdir
@@ -527,7 +532,11 @@ draw_prompt:
 startcmd:
 homecmd2:
 homecmd:
+%ifdef GEEK
+ call clear
+%else
  call dashboard
+%endif
  jmp prompt
 dashboard:
  call clear
@@ -590,6 +599,9 @@ dashboard:
 .ok:
  ret
 fetchcmd:
+%ifdef GEEK
+ jmp neo_cmd
+%endif
  call accent
  say logo
  say gap3

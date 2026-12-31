@@ -6,7 +6,7 @@ capbin: incbin 'ZSH.AST',ZSIZE,CSIZE
 capbin_end:
 zready db 1
 product db 'GEEK',0
-edition db 'Geek / Astra 1.11',0
+edition db 'Geek / Astra 1.12',0
 %else
 zbinapp: times ZSIZE db 0
 zbinapp_end:

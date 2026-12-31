@@ -15,6 +15,7 @@ if args.edition=='core':
  sys.exit(0)
 if not P('zprefix.bin').exists(): sys.exit('Run python fetch.py first')
 if geek:
+ if not P('apps/vim-astra').is_file(): sp.run([sys.executable,'vim_build.py'],check=True)
  work=P('.net-build')
  work.mkdir(exist_ok=True)
  for script in ('prepare.py','compile.py'):
@@ -23,7 +24,7 @@ if geek:
  rc=P('geek.rc').read_text()
  if not args.with_doom: rc=''.join(line for line in rc.splitlines(True) if not line.startswith('doom'))
  P('active-geek.rc').write_bytes(rc.encode('ascii'))
-name=('Astra-Geek-1.11-personal' if args.with_doom else 'Astra-Geek-1.11') if geek else 'Astra-Minimal-1.0'
+name=('Astra-Geek-1.12-personal' if args.with_doom else 'Astra-Geek-1.12') if geek else 'Astra-Minimal-1.0'
 a=P('astra.asm').read_text()
 if args.with_doom:
  for filename in ['ZSH.AST','doom.wad','doom.elf']:
@@ -61,6 +62,7 @@ out.append('db 10,0')
 P('pages.inc').write_text('\n'.join(out)+'\n')
 def asm(src,out,*opts):sp.run(['nasm','-Ox','-f','bin',*opts,src,'-o',out],check=True)
 asm('hello.asm','hello.elf')
+if geek: asm('neofetch.asm','neofetch.elf')
 if not P('ASTRA4.DAT').exists(): asm('storage.asm','ASTRA4.DAT')
 asm('astra.asm','ASTRA.EFI',*((['-DGEEK=1'] if geek else [])+(['-DDOOM=1'] if args.with_doom else [])))
 asm('geekiso.asm' if geek else 'miniiso.asm',name+'.iso','-DEFISIZE='+str(P('ASTRA.EFI').stat().st_size))

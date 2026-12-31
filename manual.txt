@@ -1,16 +1,18 @@
 help|List commands available in this edition. Tab completes a unique name.|help|man edit
 man|Show the command index or read a page. Each page has an example.|man [NAME]|man pkg
-home|Redraw the dashboard. Your current folder stays the same.|home|home
-start|Show shortcuts, storage status and hints.|start|start
-astra|Return from Bash or Zsh. In the native shell this opens the dashboard.|astra|astra
-clear|Clear the display and redraw the dashboard.|clear|clear
-fetch|Show the edition, active theme, prompt and hardware status.|fetch|fetch
+home|Clear the Geek terminal or redraw the Minimal dashboard. Your current folder stays the same.|home|home
+start|Return to the native terminal.|start|start
+astra|Return to the native Astra terminal.|astra|astra
+clear|Clear the display.|clear|clear
+fetch|Show system details. Alias for neofetch on Geek.|fetch|fetch
 theme|Change colors. Try aurora, orchid, ember, paper, ocean, slate, matrix or dusk.|theme [NAME]|theme orchid
 style|Choose a prompt. Short hides the path. Split puts input on a second line.|style path / short / split|style split
 accent|Pick a six-digit RGB prompt and logo color. Use auto to reset.|accent RRGGBB / auto|accent FF8899
 nick|Change your prompt name. Use 1-15 printable characters without spaces.|nick NAME|nick pilot
 config|Set a terminal option. Type config to see values and choices. Persist using profile save.|config KEY=VALUE|config size=24
-profile|Save or reload /home/astra.cfg. Geek 1.11 uses key=value.|profile save / load / reset|profile save
+vim|Vim 9.1 editor. Press i to type, Esc then :wq to save or :q! to discard.|vim [FILE]|vim notes.txt
+neofetch|Display system and terminal details.|neofetch|neofetch
+profile|Save or reload /home/astra.cfg. Geek 1.12 uses key=value.|profile save / load / reset|profile save
 history|Show the last 16 native commands in RAM. Up and Down recall commands.|history|history
 poweroff|Shut down via UEFI. Unsaved RAM files will be lost.|poweroff|poweroff
 reboot|Restart the machine via UEFI.|reboot|reboot

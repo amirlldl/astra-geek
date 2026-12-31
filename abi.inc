@@ -15,6 +15,22 @@
 %endmacro
 dispatch:
  mov [lastcall],eax
+%ifdef GEEK
+ cmp byte [vim_active],0
+ je .general
+ syscallcase 7,vim_poll
+ syscallcase 23,vim_select
+ syscallcase 270,vim_select
+ syscallcase 271,vim_poll
+ syscallcase 74,zero
+ syscallcase 75,zero
+ syscallcase 91,zero
+ syscallcase 93,zero
+.general:
+%endif
+%ifdef GEEK
+ syscallcase 610,neo_snapshot
+%endif
  syscallcase 607,pcm_play
  syscallcase 606,pointer_poll
  syscallcase 605,app_stall
@@ -267,6 +283,20 @@ lookupguest:
  je .fail
  mov r12,rsi
  mov r13,rdi
+%ifdef GEEK
+ cmp byte [vim_active],1
+ jne .normal
+ lea rbx,[vim_obj]
+ lea rdi,[rbx+16]
+ mov rcx,r13
+ repe cmpsb
+ jne .normal
+ cmp byte [vim_exists],1
+ je .ok
+ stc
+ ret
+.normal:
+%endif
  lea rbx,[objects]
 .loop:
  lea rdi,[rbx+16]
@@ -362,6 +392,20 @@ sysopen:
  xor r13d,r13d
  call lookupguest
  jnc .exists
+%ifdef GEEK
+ cmp byte [vim_active],1
+ jne .ordinary
+ test r14d,64
+ jz missing
+ lea rax,[vim_obj]
+ cmp rbx,rax
+ jne denied
+ test r13,r13
+ jz denied
+ mov byte [vim_exists],1
+ jmp .exists
+.ordinary:
+%endif
  test r14d,64
  jz missing
  test r13,r13
@@ -386,6 +430,17 @@ sysopen:
  mov rcx,r13
  rep movsb
 .exists:
+%ifdef GEEK
+ cmp byte [vim_active],1
+ jne .ordinary_file
+ test r14d,3
+ jz .fd
+ lea rax,[vim_obj]
+ cmp rbx,rax
+ jne denied
+ mov byte [vim_dirty],1
+.ordinary_file:
+%endif
  test r14d,3
  jz .fd
  lea rax,[scratch]
@@ -473,6 +528,10 @@ readfd:
  rep movsb
  ret
 consoleinput:
+%ifdef GEEK
+ cmp byte [vim_active],1
+ je vim_read
+%endif
  cmp qword [inputleft],0
  jne .available
  push rsi
@@ -520,6 +579,9 @@ syswrite:
  rep movsb
  ret
 .space:
+%ifdef GEEK
+ mov byte [vim_overflow],1
+%endif
  mov rax,-28
  ret
 .tty:
@@ -595,6 +657,10 @@ statat:
  mov rsi,rdx
  jmp sysstat
 unlinkguest:
+%ifdef GEEK
+ cmp byte [vim_active],1
+ je denied
+%endif
  call lookupguest
  jc missing
  lea rax,[scratch]
@@ -641,6 +707,19 @@ writestat:
  mov qword [rsi+56],4096
  jmp zero
 ioctl:
+%ifdef GEEK
+ cmp byte [vim_active],1
+ jne .normal
+ cmp edi,2
+ ja .normal
+ cmp esi,0x5401
+ je vim_tcget
+ cmp esi,0x5402
+ jb .normal
+ cmp esi,0x5404
+ jbe zero
+.normal:
+%endif
  cmp esi,0x540f
  je .group
  cmp esi,0x5410
@@ -681,7 +760,7 @@ uname:
  mov [rsi],rax
  mov [rsi+65],rax
 %ifdef GEEK
- mov dword [rsi+130],'1.11'
+ mov dword [rsi+130],'1.12'
 %else
  mov dword [rsi+130],'1.0'
 %endif
@@ -827,6 +906,10 @@ libend:
 scratch times 8*112 db 0
 objectsend:
 scratchdata times 8*65536 db 0
+%ifdef GEEK
+vim_obj times 112 db 0
+vim_buf times 65537 db 0
+%endif
 pipeobj times 112 db 0
 pipebuf times 65536 db 0
 %endmacro

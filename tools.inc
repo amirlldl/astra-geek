@@ -57,6 +57,13 @@ starttool:
  mov rdi,APP
  call load_segments
  mov [appentry],rax
+%ifdef GEEK
+ lea rcx,[neo_app]
+ cmp [toolrec],rcx
+ jne .other_tool
+ mov [entryip],rax
+.other_tool:
+%endif
  lea rcx,[extrec]
  cmp [toolrec],rcx
  jne .builtin
@@ -172,6 +179,13 @@ starttool:
  jne .aux_normal
  xor eax,eax
 .aux_normal:
+%ifdef GEEK
+ lea rcx,[neo_app]
+ cmp [toolrec],rcx
+ jne .notneo
+ xor eax,eax
+.notneo:
+%endif
 %ifdef DOOM
  lea rcx,[doomapp]
  cmp [toolrec],rcx
@@ -245,6 +259,13 @@ load_segments:
 appexit:
  cmp byte [childactive],0
  jne resumeparent
+%ifdef GEEK
+ cmp byte [vim_active],1
+ je vim_exit
+ lea rax,[neo_app]
+ cmp [toolrec],rax
+ je appdone
+%endif
  mov ebx,edi
  say statusmsg
  movzx eax,bl
@@ -285,6 +306,8 @@ asset luaapp,luabin,'lua'
 asset luacapp,luacbin,'luac'
 asset nasmapp,nasmbin,'nasm'
 %ifdef GEEK
+asset vimapp,vimbin,'vim'
+asset neo_app,neobin,'neofetch'
 asset gccapp,gccbin,'gcc'
 asset cc1app,cc1bin,'cc1'
 asset asapp,asbin,'as'
@@ -364,6 +387,8 @@ includeapp asbin,'apps/as'
 includeapp bfdbin,'apps/libbfd-2.44.so'
 includeapp sframebin,'apps/libsframe.so.1.0.0'
 includeapp zstdbin,'apps/libzstd.so.1.6.0'
+includeapp vimbin,'apps/vim-astra'
+includeapp neobin,'neofetch.elf'
 includeapp gccbin,'apps/gcc'
 includeapp cc1bin,'apps/cc1'
 includeapp islbin,'apps/libisl.so.23.3.0'
